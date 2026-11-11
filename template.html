@@ -76,6 +76,7 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .ship-hit{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;cursor:pointer;min-height:48px}
 .ship-hit:hover{background:var(--panel2)}
 .ship-hit .h{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.ship-hit .av{width:34px;height:34px;font-size:11px}
 .theater{border-top:1px solid var(--line);padding:12px 16px 14px}
 .theater h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:500}
 .trow{display:grid;grid-template-columns:70px 1fr 22px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
@@ -198,6 +199,38 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .act .tt{font-size:12.5px;font-weight:500}
 .empty{font-size:12px;color:var(--dim);padding:10px 12px;border:1px dashed var(--line2);border-radius:10px;line-height:1.5}
 
+/* photo credit */
+.pcred{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.45}
+.pcred a{color:var(--muted)}
+
+/* people */
+.pcard{display:grid;grid-template-columns:44px 1fr auto;gap:11px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);margin-bottom:6px;cursor:pointer;min-height:58px}
+.pcard:hover{border-color:#33475f;background:var(--panel3)}
+.av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--muted);flex:none}
+.av img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.pcard .pn{display:block;font-weight:600;font-size:13px}
+.pcard .pb{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.phead{display:flex;gap:14px;align-items:center;margin-top:12px}
+.phead .av{width:84px;height:84px;font-size:22px}
+.career{margin:0;padding:0;list-style:none}
+.career li{font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.career li:last-child{border:0}
+
+/* air wing */
+.wing{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px}
+.wing .wt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wing .wn{font-weight:600;font-size:13.5px}
+.wing .wm{font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.wing .ws{font-size:11.5px;color:var(--muted);margin-top:2px}
+.wing .note{font-size:12px;margin-top:8px}
+.sqs{margin-top:8px;border-top:1px solid var(--line)}
+.sq{display:grid;grid-template-columns:76px 1fr;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:baseline}
+.sq:last-child{border:0}
+.sq .id{font-family:var(--mono);font-size:11px;color:var(--csg)}
+.sq .ac{color:var(--text)} .sq .nk{color:var(--muted)}
+.sq .rl{grid-column:2;font-size:11px;color:var(--dim)}
+.wing .srcs{margin-top:6px}
+
 /* popover */
 #pop{position:fixed;z-index:50;width:310px;background:#0f1822;border:1px solid #33475f;border-radius:12px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;transform:translateY(4px)}
 #pop.on{opacity:1;pointer-events:auto;transform:none}
@@ -260,7 +293,7 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
     <aside id="rail">
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" fill="none" stroke="#dbe5ef" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="#dbe5ef" stroke-width="1.5"/></svg>
-        <input id="q" placeholder="Search groups, ships, hull numbers" autocomplete="off">
+        <input id="q" placeholder="Search groups, ships, hulls, people" autocomplete="off">
         <kbd>/</kbd>
       </div>
       <div class="filters" id="filters">
@@ -310,7 +343,7 @@ const daysOld = d => Math.round((SNAPD - new Date(d + 'T12:00:00Z')) / 864e5);
 const isPort = g => g.status === 'inport' || g.status === 'maint';
 const STATUS_LBL = { deployed: 'Deployed', underway: 'Underway · training', inport: 'In port', maint: 'Maintenance' };
 
-const state = { center: 150, layers: { tracks: true, fleets: true, home: true }, filter: 'all', q: '', sel: null, ship: null, k: 1 };
+const state = { center: 150, layers: { tracks: true, fleets: true, home: true }, filter: 'all', q: '', sel: null, ship: null, person: null, k: 1 };
 try { const s = JSON.parse(localStorage.getItem('fw-prefs') || '{}'); if (s.center) state.center = s.center; if (s.layers) Object.assign(state.layers, s.layers); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem('fw-prefs', JSON.stringify({ center: state.center, layers: state.layers })); } catch (e) {} };
 
@@ -370,7 +403,33 @@ function silhouette(type, hull, opts = {}) {
   return `<svg viewBox="${opts.thumb ? '30 40 340 150' : '0 0 400 200'}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${sky}<g transform="translate(0,22)">${ship}${label}<path d="M0 126 H400" stroke="#26394d" stroke-width="1"/></g></svg>`;
 }
 const userPhoto = hull => { try { return localStorage.getItem('fw-photo-' + hull); } catch (e) { return null; } };
-const photoHTML = (h, opts) => { const u = userPhoto(h); return u ? `<img src="${u}" alt="">` : silhouette(SHIPS[h].type, h, opts); };
+const shipPhoto = h => { const p = SHIP_PHOTOS[h]; return p && PHOTO_DATA['ships/' + p.file] ? p : null; };
+const photoHTML = (h, opts) => {
+  const u = userPhoto(h); if (u) return `<img src="${u}" alt="">`;
+  const p = shipPhoto(h); if (p) return `<img src="${PHOTO_DATA['ships/' + p.file]}" alt="${esc(SHIPS[h].name)}">`;
+  return silhouette(SHIPS[h].type, h, opts);
+};
+
+/* ---------------- people & air wings ---------------- */
+const PEOPLE = Object.assign({}, LEADERS_FLAG, LEADERS_CO);
+const ROLE_ORDER = { csg: 0, esg: 1, desron: 2, cvw: 3, phibron: 4, meu: 5, co: 6 };
+const byRole = (a, b) => (ROLE_ORDER[a[1].role] ?? 9) - (ROLE_ORDER[b[1].role] ?? 9);
+const initials = n => { const w = n.split(/\s+/).filter(x => /^[A-Z]/.test(x)); return (w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : ''); };
+const avatar = p => { const src = p.photo && PHOTO_DATA[p.photo]; return `<span class="av">${src ? `<img src="${src}" alt="">` : esc(initials(p.name))}</span>`; };
+const personCard = (id, p) => `<button class="pcard" data-p="${id}">${avatar(p)}<span style="min-width:0"><span class="pn">${esc(p.rank)} ${esc(p.name)}</span><span class="pb">${esc(p.billet)}</span></span><span class="conf ${esc(p.conf)}">${esc(p.conf)}</span></button>`;
+const srcLinks = list => (list || []).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)} ↗</a>`).join('');
+const wingsFor = (key, val) => Object.entries(AIR_WINGS).filter(([, w]) => w[key] === val);
+function wingHTML(wid, w) {
+  const cag = Object.entries(LEADERS_FLAG).find(([, p]) => p.wing === wid);
+  return `<div class="wing">
+    <div class="wt"><span class="wn">${esc(w.name)}</span><span class="wm">${w.tail ? esc(w.tail) + ' · ' : ''}${w.status === 'embarked' ? 'embarked' : 'ashore'}</span></div>
+    ${w.home ? `<div class="ws">${esc(w.home)}</div>` : ''}
+    ${w.note ? `<p class="note">${esc(w.note)}</p>` : ''}
+    <div class="sqs">${(w.squadrons || []).map(s => `<div class="sq"><span class="id">${esc(s.id)}</span><span><span class="ac">${esc(s.aircraft)}</span>${s.nick ? ` <span class="nk">· ${esc(s.nick)}</span>` : ''}${s.conf === 'reported' ? ' <span class="conf reported">reported</span>' : ''}</span>${s.role ? `<span class="rl">${esc(s.role)}</span>` : ''}</div>`).join('')}</div>
+    ${cag ? `<div style="margin-top:8px">${personCard(cag[0], cag[1])}</div>` : ''}
+    ${w.src && w.src.length ? `<div class="srcs">${srcLinks(w.src)}</div>` : ''}
+  </div>`;
+}
 
 /* ---------------- ribbons ---------------- */
 function ribbonBg(code) {
@@ -431,6 +490,9 @@ function renderList() {
     if (gs.length) html += `<div class="sec"><span>Groups</span><span>${gs.length}</span></div>` + gs.map(itemHTML).join('');
     if (ss.length) html += `<div class="sec"><span>Ships</span><span>${ss.length}</span></div>` + ss.map(([h, s]) =>
       `<div class="ship-hit" data-s="${h}"><span class="badge b-${GBY[shipGroup[h]].kind}" style="min-width:40px;text-align:center">${s.type}</span><div><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="h">${h} · ${esc(GBY[shipGroup[h]].short)}</div></div></div>`).join('');
+    const ps = Object.entries(PEOPLE).filter(([, p]) => hit(p.name + ' ' + p.billet));
+    if (ps.length) html += `<div class="sec"><span>People</span><span>${ps.length}</span></div>` + ps.sort(byRole).map(([id, p]) =>
+      `<div class="ship-hit" data-p="${id}">${avatar(p)}<div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(p.rank)} ${esc(p.name)}</div><div class="h" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.billet)}</div></div></div>`).join('');
     if (!html) html = `<div class="empty" style="margin:12px 6px">No group or ship matches “${esc(state.q)}”.</div>`;
   } else {
     const secs = [['Deployed', g => g.status === 'deployed'], ['Underway', g => g.status === 'underway'], ['In port & maintenance', isPort]];
@@ -636,6 +698,10 @@ function groupView(g) {
     <div class="locbox"><div class="p">${esc(g.place)}</div><div class="a">${g.asOf.slice(5).replace('-', '/')}/${g.asOf.slice(2, 4)}</div><div class="c">${ll} (approx.)</div><div class="a">${age <= 0 ? 'snapshot' : age + ' days before snapshot'}</div></div>
     <p class="note">${esc(g.note)}</p>
     ${g.embarked ? `<div class="h5"><span>Embarked</span></div><dl class="kv"><dt>Units</dt><dd>${esc(g.embarked)}</dd>${g.personnel && g.personnel !== '—' ? `<dt>Personnel</dt><dd>${esc(g.personnel)}</dd>` : ''}</dl>` : ''}
+    ${(() => { const wings = wingsFor('group', g.id); const wingIds = new Set(wings.map(w => w[0]));
+      const ppl = Object.entries(LEADERS_FLAG).filter(([, p]) => p.group === g.id && !(p.role === 'cvw' && wingIds.has(p.wing))).sort(byRole);
+      return (ppl.length ? `<div class="h5"><span>Leadership</span><span>${ppl.length}</span></div>${ppl.map(([id, p]) => personCard(id, p)).join('')}` : '')
+        + (wings.length ? `<div class="h5"><span>${wings.some(w => w[1].kind === 'ACE') ? 'Aviation' : 'Air wing'}</span><span>${wings.reduce((s, w) => s + (w[1].squadrons || []).length, 0)} sqns</span></div>${wings.map(([id, w]) => wingHTML(id, w)).join('')}` : ''); })()}
     <div class="h5"><span>${g.ships.length > 1 ? 'Composition' : 'Unit'}</span><span>${g.ships.length} ship${g.ships.length > 1 ? 's' : ''}</span></div>
     ${g.ships.map(([h, conf]) => { const s = SHIPS[h]; const ra = miniRack(h);
       return `<div class="scard" data-s="${h}"><div class="thumb">${photoHTML(h, { thumb: true })}</div>
@@ -652,7 +718,9 @@ function shipView(h) {
   const awards = s.honors.map((x, i) => [x, i]).filter(([x]) => x.kind === 'award');
   const acts = s.honors.map((x, i) => [x, i]).filter(([x]) => x.kind === 'action');
   const age = s.comm ? SNAPD.getUTCFullYear() - s.comm : null;
-  const hasUser = !!userPhoto(h);
+  const hasUser = !!userPhoto(h), sp = !hasUser && shipPhoto(h);
+  const co = Object.entries(LEADERS_CO).find(([, p]) => p.hull === h);
+  const wings = wingsFor('hull', h);
   return `
   <div class="ihead">
     <button class="back" data-act="back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>${esc(g.short)}</button>
@@ -661,11 +729,12 @@ function shipView(h) {
   </div>
   <div class="ibody">
     <div class="photo" id="photo">${photoHTML(h)}
-      <div class="pbar"><span>${hasUser ? 'Your photo' : 'Class profile · illustrative'}</span><span style="display:flex;gap:6px">
+      <div class="pbar"><span>${hasUser ? 'Your photo' : sp ? '' : 'Class profile · illustrative'}</span><span style="display:flex;gap:6px">
         <a href="${s.wiki}" target="_blank" rel="noopener">Reference photo ↗</a>
         <label>${hasUser ? 'Replace' : 'Add photo'}<input type="file" accept="image/*" id="pfile" hidden></label>
         ${hasUser ? '<label data-act="rmphoto">Reset</label>' : ''}</span></div>
     </div>
+    ${sp ? `<div class="pcred">${sp.caption ? esc(sp.caption) + ' · ' : ''}<a href="${esc(sp.source)}" target="_blank" rel="noopener">${esc(sp.credit)}</a></div>` : ''}
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div><div class="ititle">${esc(s.name)}</div><div class="hullno" style="margin-top:4px">${h} · ${esc(s.cls)}${s.nick ? ' · ' + esc(s.nick) : ''}</div></div>
       <span class="conf ${conf}" style="margin-top:4px" title="Membership in ${esc(g.short)}">${conf}</span>
@@ -679,6 +748,8 @@ function shipView(h) {
         return `<div class="cell"><div class="k">${esc(s.embarkLbl)}</div><div class="v" style="${short ? '' : 'font-size:14px;padding-top:4px'}">${esc(num)}</div><div class="s">${unit ? esc(unit) + ' embarked' : 'embarked'}</div></div>`; })()}
     </div>
     ${s.home ? `<dl class="kv" style="margin-top:12px"><dt>Homeport</dt><dd>${esc(s.home)}</dd>${s.embark && age != null ? `<dt>Service</dt><dd>${age} years in commission</dd>` : ''}</dl>` : ''}
+    ${co ? `<div class="h5"><span>Commanding officer</span></div>${personCard(co[0], co[1])}` : ''}
+    ${wings.length ? `<div class="h5"><span>${wings.some(w => w[1].kind === 'ACE') ? 'Embarked aviation' : 'Air wing'}</span></div>${wings.map(([id, w]) => wingHTML(id, w)).join('')}` : ''}
     <div class="h5"><span>Unit awards</span><span>${awards.length || ''}</span></div>
     ${awards.length ? `<div class="rack">${awards.map(([x, i]) => ribbonEl(h, i, x)).join('')}</div>
       <div class="racknote">Hover or tap a ribbon for when and why. <span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1.5px dashed var(--warn);vertical-align:-1px"></span> = secondary source. Ribbons are stylized.</div>`
@@ -687,9 +758,28 @@ function shipView(h) {
     ${acts.length ? `<div class="acts">${acts.map(([x, i]) => `<button class="act" data-h="${h}" data-i="${i}"><span class="y">${esc(x.date.match(/\d{4}/g)?.[0] || '')}</span><span class="tt">${esc(x.title)}</span></button>`).join('')}</div>` : `<div class="empty">Nothing logged yet for this hull.</div>`}
   </div>`;
 }
+function personView(id) {
+  const p = PEOPLE[id];
+  const backTo = state.ship ? SHIPS[state.ship].name.replace('USS ', '') : GBY[state.sel].short;
+  return `
+  <div class="ihead">
+    <button class="back" data-act="back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>${esc(backTo)}</button>
+    <div style="flex:1"></div>
+    <button class="x" data-act="close" aria-label="Close">✕</button>
+  </div>
+  <div class="ibody">
+    <div class="phead">${avatar(p)}<div style="min-width:0"><div class="ititle">${esc(p.rank)} ${esc(p.name)}</div><div class="isub">${esc(p.billet)}</div>
+      <div style="margin-top:6px;display:flex;gap:8px;align-items:center"><span class="conf ${esc(p.conf)}">${esc(p.conf)}</span>${p.since ? `<span class="hullno">since ${esc(p.since)}</span>` : ''}</div></div></div>
+    ${p.photo && PHOTO_DATA[p.photo] && p.photoCredit ? `<div class="pcred">Portrait: ${esc(p.photoCredit)}</div>` : ''}
+    ${p.bio ? `<p class="note">${esc(p.bio)}</p>` : ''}
+    ${p.career && p.career.length ? `<div class="h5"><span>Career</span></div><ul class="career">${p.career.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    <div class="h5"><span>Sources</span></div>
+    <div class="srcs">${srcLinks(p.src)}</div>
+  </div>`;
+}
 function renderInspector() {
   if (!state.sel) { insp.classList.remove('open'); return; }
-  insp.innerHTML = state.ship ? shipView(state.ship) : groupView(GBY[state.sel]);
+  insp.innerHTML = state.person && PEOPLE[state.person] ? personView(state.person) : state.ship ? shipView(state.ship) : groupView(GBY[state.sel]);
   insp.classList.add('open');
   insp.querySelector('.ibody').scrollTop = 0;
   const pf = insp.querySelector('#pfile'); if (pf) pf.addEventListener('change', e => e.target.files[0] && setPhoto(state.ship, e.target.files[0]));
@@ -755,7 +845,7 @@ function flyTo(g) {
   svg.transition().duration(850).ease(d3.easeCubicInOut).call(zoom.transform, t);
 }
 function selectGroup(id, fly = true) {
-  closePop(); state.sel = id; state.ship = null;
+  closePop(); state.sel = id; state.ship = null; state.person = null;
   if (id && state.layers.home === false && isPort(GBY[id])) {}
   renderList(); renderInspector(); drawWorld(); placeOverlay();
   if (id && fly) flyTo(GBY[id]);
@@ -764,9 +854,14 @@ function selectGroup(id, fly = true) {
 function openShip(h) {
   closePop();
   if (!state.sel || !GBY[state.sel].ships.some(x => x[0] === h)) { state.sel = shipGroup[h]; renderList(); drawWorld(); placeOverlay(); flyTo(GBY[state.sel]); }
-  state.ship = h; renderInspector(); setHash();
+  state.ship = h; state.person = null; renderInspector(); setHash();
 }
-function closeAll() { state.sel = null; state.ship = null; closePop(); renderList(); renderInspector(); drawWorld(); placeOverlay(); setHash(); }
+function openPerson(id) {
+  const p = PEOPLE[id]; if (!p) return;
+  if (p.hull) openShip(p.hull); else if (p.group && p.group !== state.sel) selectGroup(p.group, true); else if (state.ship) { state.ship = null; }
+  closePop(); state.person = id; renderInspector();
+}
+function closeAll() { state.sel = null; state.ship = null; state.person = null; closePop(); renderList(); renderInspector(); drawWorld(); placeOverlay(); setHash(); }
 function setHash() {
   const hsh = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
   try { history.replaceState(null, '', hsh ? '#' + hsh : location.pathname + location.search); } catch (e) { location.hash = hsh; }
@@ -781,15 +876,17 @@ function fromHash() {
 /* ---------------- events ---------------- */
 $('#list').addEventListener('click', e => {
   const it = e.target.closest('[data-g]'); if (it) return selectGroup(it.dataset.g === state.sel && !state.ship ? null : it.dataset.g) ;
-  const sh = e.target.closest('[data-s]'); if (sh) openShip(sh.dataset.s);
+  const sh = e.target.closest('[data-s]'); if (sh) return openShip(sh.dataset.s);
+  const pp = e.target.closest('[data-p]'); if (pp) openPerson(pp.dataset.p);
 });
 insp.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   if (a) { const act = a.dataset.act;
     if (act === 'close') return closeAll();
-    if (act === 'back') { closePop(); state.ship = null; renderInspector(); return setHash(); }
+    if (act === 'back') { closePop(); if (state.person) state.person = null; else state.ship = null; renderInspector(); return setHash(); }
     if (act === 'rmphoto') { e.preventDefault(); try { localStorage.removeItem('fw-photo-' + state.ship); } catch (x) {} return renderInspector(); }
   }
+  const pc = e.target.closest('.pcard'); if (pc) { closePop(); state.person = pc.dataset.p; return renderInspector(); }
   const sc = e.target.closest('.scard'); if (sc) return openShip(sc.dataset.s);
   const hn = e.target.closest('.rib,.act'); if (hn) { e.stopPropagation(); if (popAnchor === hn && e.pointerType !== 'mouse') closePop(); else openPop(hn); }
 });
@@ -804,7 +901,7 @@ $('#zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 /
 $('#zfit').onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); } else if (state.ship) { state.ship = null; renderInspector(); setHash(); } else if (state.sel) closeAll(); }
+  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); } else if (state.person) { state.person = null; renderInspector(); } else if (state.ship) { state.ship = null; renderInspector(); setHash(); } else if (state.sel) closeAll(); }
 });
 svg.on('click.bg', e => { if (!e.target.closest('.mk,.fnode') && state.sel && !e.defaultPrevented) {/* keep selection on bg tap to avoid accidental loss while panning */} });
 function syncControls() {

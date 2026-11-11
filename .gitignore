@@ -3,3 +3,4 @@ test.html
 *.png
 shot*.py
 *.zip
+_uitest/

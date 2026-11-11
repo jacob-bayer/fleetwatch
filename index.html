@@ -297,6 +297,8 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 const SNAPSHOT = { date: '2026-11-06', label: '6 Nov 2026' };
 
 const SRC = {
+  mtFordPUC: { t: 'Military Times — Ford Carrier Strike Group receives Presidential Unit Citation (18 May 2026)', u: 'https://www.militarytimes.com/news/your-navy/2026/05/18/ford-carrier-strike-group-receives-presidential-unit-citation-after-historic-deployment/' },
+  mtLincolnPUC: { t: 'Military Times — USS Abraham Lincoln strike group receives Presidential Unit Citation (8 Oct 2026)', u: 'https://www.militarytimes.com/news/your-navy/2026/10/08/uss-abraham-lincoln-strike-group-receives-presidential-unit-citation/' },
   usniTRsg: { t: 'USNI News — TR CSG pulls into Singapore (6 Nov 2026)', u: 'https://news.usni.org/?p=126450' },
   twzSG:    { t: 'TWZ — Roosevelt arrives in Singapore; carrier fleet status (Nov 2026)', u: 'https://www.twz.com/sea/uss-theodore-roosevelt-arrives-in-singapore-last-stop-before-third-strike-group-reaches-the-middle-east' },
   twzOct17: { t: 'TWZ — Where Are The Aircraft Carriers? (17 Oct 2026)', u: 'https://www.twz.com/sea/where-are-the-aircraft-carriers-october-17-2026' },
@@ -349,6 +351,7 @@ const SRC = {
 // Ribbon definitions (stylized renderings, not regulation-exact)
 const AWARD_TYPES = {
   // JMUA: golden yellow 3/16", bluebird 1/4", white 3/16", scarlet 1/8", white, bluebird, golden yellow (in 1/16" units)
+  PUC: { name: 'Presidential Unit Citation', stripes: ['#13254d','#e2b23c','#c8102e'], horizontal: true, desc: 'The highest unit award, for extraordinary heroism in action against an armed enemy — the unit equivalent of the Navy Cross.' },
   JMUA: { name: 'Joint Meritorious Unit Award', stripes: ['#e2b23c','#e2b23c','#e2b23c','#5f9ad6','#5f9ad6','#5f9ad6','#5f9ad6','#fff','#fff','#fff','#c8102e','#c8102e','#fff','#fff','#fff','#5f9ad6','#5f9ad6','#5f9ad6','#5f9ad6','#e2b23c','#e2b23c','#e2b23c'], desc: 'Joint (DoD) unit award for meritorious achievement or service in a joint activity; ranks ahead of service unit commendations.' },
   CAR: { name: 'Combat Action Ribbon', stripes: ['#1d3c8f','#fff','#c8102e','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#c8102e','#fff','#1d3c8f'], desc: 'Awarded to personnel who performed satisfactorily under enemy fire while actively participating in a ground or surface engagement.' },
   NUC: { name: 'Navy Unit Commendation', stripes: ['#1f6b3a','#1f6b3a','#1f6b3a','#1f6b3a','#1d3c8f','#e2b23c','#c8102e','#1f6b3a','#1f6b3a','#1f6b3a','#1f6b3a'], desc: 'Unit award for outstanding heroism in action, or extremely meritorious service, beyond that normally expected.' },
@@ -476,6 +479,7 @@ const SHIPS = {
     ] },
   'CVN-72': { name: 'USS Abraham Lincoln', type: 'CVN', cls: 'Nimitz class', comm: 1989, commDate: '11 Nov 1989', crew: 3000, home: 'San Diego → Bremerton (by end 2026)', wiki: W('USS_Abraham_Lincoln_(CVN-72)'),
     honors: [
+      { kind: 'award', code: 'PUC', date: 'Nov 2025 – Oct 2026 · presented 7 Oct 2026', title: 'Presidential Unit Citation (strike group)', why: '“For extraordinary heroism against enemy forces” in Operation Epic Fury. Presented at sea by Defense Secretary Hegseth the day before the carrier returned to San Diego after a 321-day deployment.', conf: 'documented', src: SRC.mtLincolnPUC },
       { kind: 'award', code: 'MUC', date: '1998 · 2000', title: 'Meritorious Unit Commendation (×2, battle group)', why: 'Awarded to the carrier battle group for the 1998 and 2000 Southern Watch deployments to the Persian Gulf. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiLincoln },
       { kind: 'award', code: 'E', date: '2010 · awarded 3 Feb 2011', title: 'Battle Efficiency “E”', why: 'For high standards of excellence and combat readiness.', conf: 'reported', src: SRC.wikiLincoln }, { kind: 'action', date: 'Nov 2025 – 10 Oct 2026', title: '10-month Epic Fury deployment', why: 'Extended Middle East deployment of 300+ days supporting operations against Iran, relieved by George Washington.', conf: 'documented', src: SRC.twzOct17L } ] },
   'CVN-70': { name: 'USS Carl Vinson', type: 'CVN', cls: 'Nimitz class', comm: 1982, commDate: '13 Mar 1982', crew: 3000, home: 'San Diego, Calif.', wiki: W('USS_Carl_Vinson'), honors: [
@@ -497,6 +501,7 @@ const SHIPS = {
     ] },
   'CVN-78': { name: 'USS Gerald R. Ford', type: 'CVN', cls: 'Ford class (lead ship)', comm: 2017, commDate: '22 Jul 2017', crew: 2600, home: 'Norfolk, Va.', wiki: W('USS_Gerald_R._Ford'),
     honors: [
+      { kind: 'award', code: 'PUC', date: 'Jun 2025 – May 2026 · presented 16 May 2026', title: 'Presidential Unit Citation (strike group)', why: 'For combat in Operation Epic Fury against Iran during an 11-month deployment that also covered the Red Sea, Mediterranean and Caribbean. Presented by Defense Secretary Hegseth at Norfolk on homecoming day; the first PUC of the Iran war.', conf: 'documented', src: SRC.mtFordPUC },
       { kind: 'award', code: 'CUP', date: '2023', title: 'Battenberg Cup', why: 'Best all-around ship in the Fleet; cited in the Navy release on the ship’s 2024 Battleship Fund Award.', conf: 'documented', src: SRC.dvidsFordBSF },
       { kind: 'award', code: 'E', date: 'c. 2023–2025 (years not stated)', title: 'Battle Efficiency “E” (×2)', why: 'A June 2025 Navy release says the ship earned two Battle “E” awards in the past two years without naming the years.', conf: 'documented', src: SRC.dvidsFordBSF }, { kind: 'action', date: 'Jun 2025 – May 2026', title: 'Absolute Resolve & Middle East deployment', why: 'Redirected to the Caribbean in Nov 2025 ahead of Operation Absolute Resolve, then to the Middle East; logged a modern-era record deployment before returning home in May 2026.', conf: 'documented', src: SRC.twzMay17 } ] },
   'CVN-75': { name: 'USS Harry S. Truman', type: 'CVN', cls: 'Nimitz class', comm: 1998, commDate: '25 Jul 1998', crew: 3000, wiki: W('USS_Harry_S._Truman'), honors: [
@@ -656,7 +661,7 @@ const photoHTML = (h, opts) => { const u = userPhoto(h); return u ? `<img src="$
 function ribbonBg(code) {
   const a = AWARD_TYPES[code]; if (!a || a.trophy) return '';
   const n = a.stripes.length, step = 100 / n;
-  return 'linear-gradient(90deg,' + a.stripes.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
+  return 'linear-gradient(' + (a.horizontal ? '180deg' : '90deg') + ',' + a.stripes.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
 }
 const CUP_SVG = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2h8v3a4 4 0 0 1-8 0zM4 3H2v1.5a2.5 2.5 0 0 0 2.3 2.5M12 3h2v1.5A2.5 2.5 0 0 1 11.7 7M8 9v3M5 14h6" stroke="#3b2a05" stroke-width="1.4" fill="none"/></svg>`;
 function ribbonEl(h, i, aw) {

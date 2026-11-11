@@ -376,7 +376,7 @@ const photoHTML = (h, opts) => { const u = userPhoto(h); return u ? `<img src="$
 function ribbonBg(code) {
   const a = AWARD_TYPES[code]; if (!a || a.trophy) return '';
   const n = a.stripes.length, step = 100 / n;
-  return 'linear-gradient(90deg,' + a.stripes.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
+  return 'linear-gradient(' + (a.horizontal ? '180deg' : '90deg') + ',' + a.stripes.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
 }
 const CUP_SVG = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2h8v3a4 4 0 0 1-8 0zM4 3H2v1.5a2.5 2.5 0 0 0 2.3 2.5M12 3h2v1.5A2.5 2.5 0 0 1 11.7 7M8 9v3M5 14h6" stroke="#3b2a05" stroke-width="1.4" fill="none"/></svg>`;
 function ribbonEl(h, i, aw) {

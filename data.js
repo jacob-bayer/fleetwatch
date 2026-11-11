@@ -25,10 +25,37 @@ const SRC = {
   twzMay17: { t: 'TWZ — Ford is finally home (17 May 2026)', u: 'https://www.twz.com/sea/where-are-the-carriers-as-of-may-17-2026-ford-is-finally-home' },
   twzOct17L:{ t: 'TWZ — Lincoln returns to San Diego (Oct 2026)', u: 'https://www.twz.com/sea/where-are-the-aircraft-carriers-october-17-2026' },
   pacomMI:  { t: 'CPF photo — Makin Island ARG in transit (Aug 2026)', u: 'https://www.cpf.navy.mil/Photo-Gallery/igphoto/2003986408/' },
+  // Unit-award sources
+  wikiTR:     { t: 'Wikipedia — USS Theodore Roosevelt (CVN-71), “Ship awards” and history', u: 'https://en.wikipedia.org/wiki/USS_Theodore_Roosevelt_(CVN-71)' },
+  wikiChosin: { t: 'Wikipedia — USS Chosin (CG-65), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Chosin' },
+  wikiSmalls: { t: 'Wikipedia — USS Robert Smalls (CG-62), “Awards and decorations”', u: 'https://en.wikipedia.org/wiki/USS_Robert_Smalls' },
+  wikiBenfold:{ t: 'Wikipedia — USS Benfold (DDG-65), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Benfold' },
+  wikiRoss:   { t: 'Wikipedia — USS Ross (DDG-71), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Ross_(DDG-71)' },
+  wikiDecatur:{ t: 'Wikipedia — USS Decatur (DDG-73), ship history', u: 'https://en.wikipedia.org/wiki/USS_Decatur_(DDG-73)' },
+  wikiCook:   { t: 'Wikipedia — USS Donald Cook (DDG-75), ship history', u: 'https://en.wikipedia.org/wiki/USS_Donald_Cook' },
+  wikiMakin:  { t: 'Wikipedia — USS Makin Island (LHD-8), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Makin_Island_(LHD-8)' },
+  wikiBoxer:  { t: 'Wikipedia — USS Boxer (LHD-4), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Boxer_(LHD-4)' },
+  navsComstock:{ t: 'NavSource — USS Comstock (LSD-45), awards, citations and campaign ribbons', u: 'https://www.navsource.net/archives/10/12/1245.htm' },
+  wikiNimitz: { t: 'Wikipedia — USS Nimitz (CVN-68), “Awards and decorations” and history', u: 'https://en.wikipedia.org/wiki/USS_Nimitz' },
+  wikiLincoln:{ t: 'Wikipedia — USS Abraham Lincoln (CVN-72), ship history', u: 'https://en.wikipedia.org/wiki/USS_Abraham_Lincoln_(CVN-72)' },
+  wikiVinson: { t: 'Wikipedia — USS Carl Vinson (CVN-70), “Awards” and history', u: 'https://en.wikipedia.org/wiki/USS_Carl_Vinson' },
+  wikiReagan: { t: 'Wikipedia — USS Ronald Reagan (CVN-76), ship history', u: 'https://en.wikipedia.org/wiki/USS_Ronald_Reagan' },
+  wikiIke:    { t: 'Wikipedia — USS Dwight D. Eisenhower (CVN-69), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Dwight_D._Eisenhower' },
+  wikiTruman: { t: 'Wikipedia — USS Harry S. Truman (CVN-75), “Awards”', u: 'https://en.wikipedia.org/wiki/USS_Harry_S._Truman' },
+  dvidsBattleE19:{ t: 'DVIDS — COMNAVSURFOR announces 2019 Battle “E” winners (Mar 2020)', u: 'https://www.dvidshub.net/news/printable/367554' },
+  dvidsBoxerE16: { t: 'DVIDS — Boxer receives 6th consecutive Battle “E” (Mar 2017)', u: 'https://www.dvidshub.net/news/printable/227228' },
+  dvidsBoxer24:  { t: 'DVIDS — USS Boxer earns combat readiness, excellence awards (Mar 2024)', u: 'https://www.dvidshub.net/news/printable/466708' },
+  dvidsStennisE: { t: 'DVIDS — John C. Stennis earns Battle Effectiveness Award (Feb 2020)', u: 'https://www.dvidshub.net/news/printable/369305' },
+  dvidsFordBSF:  { t: 'DVIDS — Gerald R. Ford wins Battleship Fund Award for U.S. Fleet Forces (Jun 2025)', u: 'https://www.dvidshub.net/news/printable/501771' },
+  dvidsVinsonE:  { t: 'DVIDS — USS Carl Vinson earns 2025 Battle “E” award (Jun 2026)', u: 'https://www.dvidshub.net/news/printable/566623' },
+  mtIkeCAR:      { t: 'Military Times — Ike CSG crew receives Combat Action Ribbon for Red Sea fight (5 Jul 2024)', u: 'https://www.militarytimes.com/news/your-navy/2024/07/05/ike-csg-crew-receives-combat-action-ribbon-for-red-sea-fight/' },
+  whroTrumanCAR: { t: 'WHRO — After a delay, Truman strike group sailors will receive Combat Action Ribbon (19 Sep 2025)', u: 'https://www.whro.org/military-veterans/2025-09-19/after-a-delay-sailors-from-the-uss-truman-strike-group-will-receive-a-coveted-combat-award' },
 };
 
 // Ribbon definitions (stylized renderings, not regulation-exact)
 const AWARD_TYPES = {
+  // JMUA: golden yellow 3/16", bluebird 1/4", white 3/16", scarlet 1/8", white, bluebird, golden yellow (in 1/16" units)
+  JMUA: { name: 'Joint Meritorious Unit Award', stripes: ['#e2b23c','#e2b23c','#e2b23c','#5f9ad6','#5f9ad6','#5f9ad6','#5f9ad6','#fff','#fff','#fff','#c8102e','#c8102e','#fff','#fff','#fff','#5f9ad6','#5f9ad6','#5f9ad6','#5f9ad6','#e2b23c','#e2b23c','#e2b23c'], desc: 'Joint (DoD) unit award for meritorious achievement or service in a joint activity; ranks ahead of service unit commendations.' },
   CAR: { name: 'Combat Action Ribbon', stripes: ['#1d3c8f','#fff','#c8102e','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#e2b23c','#c8102e','#fff','#1d3c8f'], desc: 'Awarded to personnel who performed satisfactorily under enemy fire while actively participating in a ground or surface engagement.' },
   NUC: { name: 'Navy Unit Commendation', stripes: ['#1f6b3a','#1f6b3a','#1f6b3a','#1f6b3a','#1d3c8f','#e2b23c','#c8102e','#1f6b3a','#1f6b3a','#1f6b3a','#1f6b3a'], desc: 'Unit award for outstanding heroism in action, or extremely meritorious service, beyond that normally expected.' },
   MUC: { name: 'Meritorious Unit Commendation', stripes: ['#1f6b3a','#1f6b3a','#1f6b3a','#e2b23c','#1d3c8f','#e2b23c','#c8102e','#e2b23c','#1f6b3a','#1f6b3a','#1f6b3a'], desc: 'Unit award for valorous or meritorious achievement that sets a unit apart from others performing similar service.' },
@@ -53,27 +80,43 @@ const W = n => 'https://en.wikipedia.org/wiki/' + n;
 const SHIPS = {
   'CVN-71': { name: 'USS Theodore Roosevelt', type: 'CVN', cls: 'Nimitz class', comm: 1986, commDate: '25 Oct 1986', crew: 3000, embarkLbl: 'Air wing', embark: '~2,000 (CVW-11)', home: 'San Diego, Calif.', nick: '“Big Stick”', wiki: W('USS_Theodore_Roosevelt_(CVN-71)'),
     honors: [
+      { kind: 'award', code: 'JMUA', date: 'date not listed', title: 'Joint Meritorious Unit Award', why: 'Listed in the ship’s awards; period and citation not given in the cited source.', conf: 'reported', src: SRC.wikiTR },
+      { kind: 'award', code: 'NUC', date: '1991 · 1995 · 2001', title: 'Navy Unit Commendation (×3)', why: 'Periods match Desert Storm, the 1995 Bosnia operations (battle group award) and the 2001–02 Enduring Freedom deployment. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiTR },
+      { kind: 'award', code: 'MUC', date: '1993 · 2008', title: 'Meritorious Unit Commendation (×2)', why: '1993 award followed a 184-day Southern Watch deployment. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiTR },
+      { kind: 'award', code: 'E', date: '1989 · 1991 · 1993 · 2001 · 2021', title: 'Battle Efficiency “E” (×5)', why: 'Years as given in the ship-history narrative; the article’s summary list instead gives 1989, 1991, 1993, 2000. The 2021 award, its fifth, was for best West Coast carrier (CNAP).', conf: 'reported', src: SRC.wikiTR },
+      { kind: 'award', code: 'CUP', date: '1991 · 1993 · 2001', title: 'Battenberg Cup (×3)', why: 'Best all-around ship in the Atlantic Fleet.', conf: 'reported', src: SRC.wikiTR },
       { kind: 'action', date: 'Jan–Feb 1991', title: 'Operation Desert Storm', why: 'Launched strikes against Iraqi forces during the Gulf War air campaign.', conf: 'documented' },
       { kind: 'action', date: 'Oct 2001 – Mar 2002', title: 'Operation Enduring Freedom', why: 'Among the first carriers to strike Afghanistan after 9/11; set a then-record 159 consecutive days at sea without a port call.', conf: 'documented' },
-      { kind: 'action', date: 'Oct 2026', title: 'First visiting carrier at Yokosuka in 4 years', why: 'Port call ahead of exercise Keen Sword 27 — first by a carrier not based in Japan since 2022.', conf: 'documented', src: SRC.twzOct17 },
+      
     ] },
-  'CG-65': { name: 'USS Chosin', type: 'CG', cls: 'Ticonderoga class', comm: 1991, commDate: '12 Jan 1991', crew: 330, wiki: W('USS_Chosin'), honors: [] },
+  'CG-65': { name: 'USS Chosin', type: 'CG', cls: 'Ticonderoga class', comm: 1991, commDate: '12 Jan 1991', crew: 330, wiki: W('USS_Chosin'), honors: [
+      { kind: 'award', code: 'E', date: 'years not listed', title: 'Battle Efficiency “E” (×5)', why: 'Five awards listed; years not given in the cited source.', conf: 'reported', src: SRC.wikiChosin }
+    ] },
   'DDG-60': { name: 'USS Paul Hamilton', type: 'DDG', cls: 'Arleigh Burke class (Flight I)', comm: 1995, commDate: '27 May 1995', crew: 300, wiki: W('USS_Paul_Hamilton_(DDG-60)'), honors: [] },
   'DDG-73': { name: 'USS Decatur', type: 'DDG', cls: 'Arleigh Burke class (Flight II)', comm: 1998, commDate: '29 Aug 1998', crew: 300, wiki: W('USS_Decatur_(DDG-73)'),
-    honors: [ { kind: 'action', date: '30 Sep 2018', title: 'Unsafe intercept by PLAN destroyer Lanzhou', why: 'During a freedom-of-navigation transit near Gaven Reef in the Spratlys, a Chinese destroyer closed to roughly 45 yards, forcing Decatur to maneuver.', conf: 'documented' } ] },
+    honors: [
+      { kind: 'award', code: 'E', date: '2006 · awarded 16 Feb 2007', title: 'Battle Efficiency “E”', why: 'Squadron Battle “E” for 2006.', conf: 'reported', src: SRC.wikiDecatur }, { kind: 'action', date: '30 Sep 2018', title: 'Unsafe intercept by PLAN destroyer Lanzhou', why: 'During a freedom-of-navigation transit near Gaven Reef in the Spratlys, a Chinese destroyer closed to roughly 45 yards, forcing Decatur to maneuver.', conf: 'documented' } ] },
   'DDG-120': { name: 'USS Carl M. Levin', type: 'DDG', cls: 'Arleigh Burke class (Flight IIA)', comm: null, commDate: 'c. 2024 (unverified)', crew: 320, wiki: W('USS_Carl_M._Levin'), honors: [] },
 
   'CVN-73': { name: 'USS George Washington', type: 'CVN', cls: 'Nimitz class', comm: 1992, commDate: '4 Jul 1992', crew: 3000, embarkLbl: 'Air wing', embark: '~2,000 (CVW-5)', home: 'Yokosuka, Japan (forward-deployed)', wiki: W('USS_George_Washington_(CVN-73)'),
     honors: [
       { kind: 'award', code: 'MUC', date: 'Jan–Dec 2015 · awarded 3 Jan 2017', title: 'Meritorious Unit Commendation', why: 'Presented by CNO Adm. John Richardson. Recognized the GW crew’s mission versatility through the 2015 three-carrier hull swap with Theodore Roosevelt and Ronald Reagan.', conf: 'documented', src: SRC.dvidsMUC },
-      { kind: 'action', date: 'Mar 2011', title: 'Operation Tomodachi', why: 'Supported relief operations after the Tōhoku earthquake and tsunami while forward-deployed in Japan.', conf: 'documented' },
-      { kind: 'action', date: 'Nov 2013', title: 'Operation Damayan', why: 'Diverted from Hong Kong to the Philippines after Super Typhoon Haiyan; the strike group’s helicopters flew relief supplies and evacuated injured civilians around Leyte Gulf.', conf: 'documented', src: SRC.cpfDamayan },
+      
+      
       { kind: 'action', date: 'Aug 2026 – present', title: 'Middle East deployment', why: 'Left Yokosuka in May for a Western Pacific patrol; redirected to CENTCOM, arriving 19 Aug 2026 to relieve Abraham Lincoln.', conf: 'documented', src: SRC.usniGW },
     ] },
   'CG-62': { name: 'USS Robert Smalls', type: 'CG', cls: 'Ticonderoga class', comm: 1989, commDate: '4 Nov 1989 (as USS Chancellorsville)', crew: 330, home: 'Yokosuka, Japan', wiki: W('USS_Robert_Smalls'),
-    honors: [ { kind: 'action', date: '2023', title: 'Renamed Robert Smalls', why: 'Renamed from Chancellorsville to honor Robert Smalls, who escaped slavery in 1862 by commandeering a Confederate ship and later served in Congress.', conf: 'documented' } ] },
+    honors: [
+      { kind: 'award', code: 'JMUA', date: 'date not listed', title: 'Joint Meritorious Unit Award', why: 'Earned as USS Chancellorsville. Period and citation not given in the cited source.', conf: 'reported', src: SRC.wikiSmalls },
+      { kind: 'award', code: 'NUC', date: 'date not listed', title: 'Navy Unit Commendation', why: 'Earned as USS Chancellorsville. Period and citation not given in the cited source.', conf: 'reported', src: SRC.wikiSmalls },
+      { kind: 'award', code: 'MUC', date: 'dates not listed', title: 'Meritorious Unit Commendation (×4)', why: 'Earned as USS Chancellorsville. Periods and citations not given in the cited source.', conf: 'reported', src: SRC.wikiSmalls },
+      { kind: 'award', code: 'E', date: '1994 · 1995 · 1999 · 2000 · 2001 · 2002 · 2003', title: 'Battle Efficiency “E” (×7)', why: 'Earned as USS Chancellorsville, including five consecutive years 1999–2003 (gold “E”).', conf: 'reported', src: SRC.wikiSmalls }, ] },
   'DDG-86': { name: 'USS Shoup', type: 'DDG', cls: 'Arleigh Burke class (Flight IIA)', comm: 2002, commDate: '22 Jun 2002', crew: 320, home: 'Yokosuka, Japan', wiki: W('USS_Shoup'), honors: [] },
-  'DDG-65': { name: 'USS Benfold', type: 'DDG', cls: 'Arleigh Burke class (Flight I)', comm: 1996, commDate: '30 Mar 1996', crew: 300, home: 'Yokosuka, Japan', wiki: W('USS_Benfold'), honors: [] },
+  'DDG-65': { name: 'USS Benfold', type: 'DDG', cls: 'Arleigh Burke class (Flight I)', comm: 1996, commDate: '30 Mar 1996', crew: 300, home: 'Yokosuka, Japan', wiki: W('USS_Benfold'), honors: [
+      { kind: 'award', code: 'NUC', date: 'Oct 1997 – Apr 1998', title: 'Navy Unit Commendation', why: 'Period listed in ship history. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiBenfold },
+      { kind: 'award', code: 'MUC', date: 'Jan 1999 – Sep 2001', title: 'Meritorious Unit Commendation', why: 'As part of the Constellation battle group. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiBenfold },
+      { kind: 'award', code: 'E', date: '1997 · 1999 · 2001 · 2003 · 2004 · 2005 · 2007 · 2009 · 2018 · 2021 · 2022', title: 'Battle Efficiency “E” (×11)', why: 'The 2003 award is listed under Higgins (DDG-76) on the Navy awards site because of the Benfold/Higgins Sea Swap crew exchange.', conf: 'reported', src: SRC.wikiBenfold }
+    ] },
 
   'CVN-77': { name: 'USS George H.W. Bush', type: 'CVN', cls: 'Nimitz class (10th & final)', comm: 2009, commDate: '10 Jan 2009', crew: 3000, embarkLbl: 'Air wing', embark: '~2,000 (CVW-7)', home: 'Norfolk, Va.', wiki: W('USS_George_H.W._Bush'),
     honors: [
@@ -82,9 +125,14 @@ const SHIPS = {
       { kind: 'action', date: 'Mar 2026 – present', title: 'Operation Epic Fury deployment', why: 'Departed Norfolk 31 Mar 2026, sailed around Africa and entered CENTCOM in April; ~220 days deployed as of early Nov. Unit awards for this deployment not yet published.', conf: 'documented', src: SRC.stripesBush },
     ] },
   'DDG-71': { name: 'USS Ross', type: 'DDG', cls: 'Arleigh Burke class (Flight I)', comm: 1997, commDate: '28 Jun 1997', crew: 300, wiki: W('USS_Ross_(DDG-71)'),
-    honors: [ { kind: 'action', date: '7 Apr 2017', title: 'Shayrat airbase strike', why: 'With USS Porter, fired 59 Tomahawks at Syria’s Shayrat airbase in response to the Khan Shaykhun chemical attack.', conf: 'documented' } ] },
+    honors: [
+      { kind: 'award', code: 'NUC', date: 'Oct 2001 – Apr 2002 · 7 Apr 2017', title: 'Navy Unit Commendation (×2)', why: 'Periods match the post-9/11 Enduring Freedom deployment and the Shayrat Tomahawk strike. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiRoss },
+      { kind: 'award', code: 'MUC', date: '11–19 Sep 2002', title: 'Meritorious Unit Commendation', why: 'Period listed in ship history. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiRoss },
+      { kind: 'award', code: 'E', date: '1999 · 2004', title: 'Battle Efficiency “E” (×2)', why: 'Years listed in ship history.', conf: 'reported', src: SRC.wikiRoss },
+      { kind: 'award', code: 'E', date: '2019 · announced Mar 2020', title: 'Battle Efficiency “E”', why: 'Named by Commander, Naval Surface Force as the Rota, Spain–based winner for 2019.', conf: 'documented', src: SRC.dvidsBattleE19 }, { kind: 'action', date: '7 Apr 2017', title: 'Shayrat airbase strike', why: 'With USS Porter, fired 59 Tomahawks at Syria’s Shayrat airbase in response to the Khan Shaykhun chemical attack.', conf: 'documented' } ] },
   'DDG-75': { name: 'USS Donald Cook', type: 'DDG', cls: 'Arleigh Burke class (Flight II)', comm: 1998, commDate: '4 Dec 1998', crew: 300, wiki: W('USS_Donald_Cook'),
-    honors: [ { kind: 'action', date: 'Apr 2016', title: 'Su-24 low passes in the Baltic', why: 'Russian Su-24 jets made repeated simulated-attack passes within tens of feet of the ship in international waters.', conf: 'documented' } ] },
+    honors: [
+      { kind: 'award', code: 'E', date: '2011 · awarded 24 Feb 2012', title: 'Battle Efficiency “E”', why: 'Squadron Battle “E” for 2011.', conf: 'reported', src: SRC.wikiCook }, { kind: 'action', date: 'Apr 2016', title: 'Su-24 low passes in the Baltic', why: 'Russian Su-24 jets made repeated simulated-attack passes within tens of feet of the ship in international waters.', conf: 'documented' } ] },
   'DDG-87': { name: 'USS Mason', type: 'DDG', cls: 'Arleigh Burke class (Flight IIA)', comm: 2003, commDate: '12 Apr 2003', crew: 320, home: 'Norfolk, Va.', wiki: W('USS_Mason_(DDG-87)'),
     honors: [
       { kind: 'award', code: 'CAR', date: '9–15 Oct 2016 · awarded 2017', title: 'Combat Action Ribbon', why: 'Targeted by Houthi coastal anti-ship cruise missiles near Bab el-Mandeb; fired two SM-2s and an ESSM in defense. First ship CAR for ops in international waters since 1991.', conf: 'documented', src: SRC.ntCAR },
@@ -99,34 +147,72 @@ const SHIPS = {
 
   'LHD-8': { name: 'USS Makin Island', type: 'LHD', cls: 'Wasp class (modified)', comm: 2009, commDate: '24 Oct 2009', crew: 1100, embarkLbl: 'Marines', embark: '~1,700 (13th MEU)', home: 'San Diego, Calif.', wiki: W('USS_Makin_Island'),
     honors: [
-      { kind: 'action', date: '2009', title: 'First hybrid-electric warship', why: 'First U.S. Navy ship with gas-turbine plus auxiliary electric propulsion for low-speed efficiency.', conf: 'documented' },
-      { kind: 'action', date: 'Oct 2026', title: 'Transit past Iwo Jima', why: 'Marines of the 13th MEU observed Iwo Jima from the deck en route west, 24 Oct 2026.', conf: 'documented', src: SRC.usniNov2 },
+      { kind: 'award', code: 'E', date: '2012 · 2016 · 2023', title: 'Battle Efficiency “E” (×3)', why: 'Years listed in ship’s awards.', conf: 'reported', src: SRC.wikiMakin },
+      
+      
     ] },
   'LPD-23': { name: 'USS Anchorage', type: 'LPD', cls: 'San Antonio class', comm: 2013, commDate: '4 May 2013', crew: 380, embarkLbl: 'Marines', embark: '~700', home: 'San Diego, Calif.', wiki: W('USS_Anchorage_(LPD-23)'),
-    honors: [ { kind: 'action', date: 'Dec 2014', title: 'Orion EFT-1 capsule recovery', why: 'Recovered NASA’s Orion crew capsule from the Pacific after its first uncrewed test flight.', conf: 'documented' } ] },
-  'LPD-26': { name: 'USS John P. Murtha', type: 'LPD', cls: 'San Antonio class', comm: 2016, commDate: '15 Oct 2016', crew: 380, embarkLbl: 'Marines', embark: '~700', home: 'San Diego, Calif.', wiki: W('USS_John_P._Murtha'), honors: [] },
+    honors: [ ] },
+  'LPD-26': { name: 'USS John P. Murtha', type: 'LPD', cls: 'San Antonio class', comm: 2016, commDate: '15 Oct 2016', crew: 380, embarkLbl: 'Marines', embark: '~700', home: 'San Diego, Calif.', wiki: W('USS_John_P._Murtha'), honors: [
+      { kind: 'award', code: 'E', date: '2019 · announced Mar 2020', title: 'Battle Efficiency “E”', why: 'Named by Commander, Naval Surface Force among the San Diego–based winners for 2019.', conf: 'documented', src: SRC.dvidsBattleE19 }
+    ] },
 
   'LHD-4': { name: 'USS Boxer', type: 'LHD', cls: 'Wasp class', comm: 1995, commDate: '11 Feb 1995', crew: 1100, embarkLbl: 'Marines', embark: '~1,700 (11th MEU)', home: 'San Diego, Calif.', wiki: W('USS_Boxer_(LHD-4)'),
-    honors: [ { kind: 'action', date: '18 Jul 2019', title: 'Iranian drone downed, Strait of Hormuz', why: 'An embarked Marine LMADIS counter-drone system jammed an Iranian UAV that closed on the ship.', conf: 'documented' } ] },
-  'LSD-45': { name: 'USS Comstock', type: 'LSD', cls: 'Whidbey Island class', comm: 1990, commDate: '3 Feb 1990', crew: 330, embarkLbl: 'Marines', embark: '~400', wiki: W('USS_Comstock_(LSD-45)'), honors: [] },
+    honors: [
+      { kind: 'award', code: 'E', date: '1995 · 1998 · 1999 · 2001 · 2003 · 2007 · 2011–2017', title: 'Battle Efficiency “E” (×13)', why: 'Calendar years listed in ship’s awards. A Navy release confirms the 2016 award was the sixth consecutive and 12th overall.', conf: 'reported', src: SRC.wikiBoxer },
+      { kind: 'award', code: 'E', date: 'announced Mar 2024', title: 'Battle Effectiveness Award', why: 'One of seven Navy-wide awards announced in March 2024; the release does not state the competition year (likely 2023).', conf: 'documented', src: SRC.dvidsBoxer24 }, { kind: 'action', date: '18 Jul 2019', title: 'Iranian drone downed, Strait of Hormuz', why: 'An embarked Marine LMADIS counter-drone system jammed an Iranian UAV that closed on the ship.', conf: 'documented' } ] },
+  'LSD-45': { name: 'USS Comstock', type: 'LSD', cls: 'Whidbey Island class', comm: 1990, commDate: '3 Feb 1990', crew: 330, embarkLbl: 'Marines', embark: '~400', wiki: W('USS_Comstock_(LSD-45)'), honors: [
+      { kind: 'award', code: 'JMUA', date: 'dates not listed', title: 'Joint Meritorious Unit Award (×2)', why: 'Listed on the ship’s ribbon board. Periods and citations not given in the cited source.', conf: 'reported', src: SRC.navsComstock },
+      { kind: 'award', code: 'NUC', date: 'dates not listed', title: 'Navy Unit Commendation (×2)', why: 'Listed on the ship’s ribbon board. Periods and citations not given in the cited source.', conf: 'reported', src: SRC.navsComstock },
+      { kind: 'award', code: 'MUC', date: 'date not listed', title: 'Meritorious Unit Commendation', why: 'Listed on the ship’s ribbon board. Period and citation not given in the cited source.', conf: 'reported', src: SRC.navsComstock },
+      { kind: 'award', code: 'E', date: 'years not listed', title: 'Battle Efficiency “E” (×5)', why: 'Five awards listed; years not given in the cited source.', conf: 'reported', src: SRC.navsComstock }
+    ] },
   'LPD-27': { name: 'USS Portland', type: 'LPD', cls: 'San Antonio class', comm: 2017, commDate: '14 Dec 2017', crew: 380, embarkLbl: 'Marines', embark: '~700', wiki: W('USS_Portland_(LPD-27)'),
-    honors: [ { kind: 'action', date: 'May 2020', title: 'Laser weapon disables drone', why: 'Its Laser Weapon System Demonstrator disabled an unmanned aerial vehicle in a Pacific test — a high-energy laser milestone.', conf: 'documented' } ] },
+    honors: [ ] },
 
   'CVN-68': { name: 'USS Nimitz', type: 'CVN', cls: 'Nimitz class (lead ship)', comm: 1975, commDate: '3 May 1975', crew: 3000, embarkLbl: 'Air wing', embark: 'CVW-1 (training det.)', wiki: W('USS_Nimitz'),
     honors: [
+      { kind: 'award', code: 'NUC', date: 'dates not listed', title: 'Navy Unit Commendation (×3)', why: 'Ribbon with two service stars. Periods and citations not given in the cited source.', conf: 'reported', src: SRC.wikiNimitz },
+      { kind: 'award', code: 'MUC', date: '2007–2008 · awarded Jan 2010', title: 'Meritorious Unit Commendation', why: 'For back-to-back deployments supporting the wars in Iraq and Afghanistan.', conf: 'reported', src: SRC.wikiNimitz },
+      { kind: 'award', code: 'E', date: '1976 · 2003 · 2005 · 2007', title: 'Battle Efficiency “E” (×4)', why: 'Years mentioned in ship history; the 2003 award was shared with CVW-11.', conf: 'reported', src: SRC.wikiNimitz },
+      { kind: 'award', code: 'NEM', date: 'dates not listed', title: 'Navy Expeditionary Medal (×7)', why: 'Ribbon with six service stars. Periods not given in the cited source.', conf: 'reported', src: SRC.wikiNimitz },
       { kind: 'action', date: 'Apr 1980', title: 'Operation Eagle Claw', why: 'Launched the RH-53D helicopters for the failed attempt to rescue U.S. hostages in Tehran.', conf: 'documented' },
       { kind: 'action', date: '19 Aug 1981', title: 'Gulf of Sidra incident', why: 'Two F-14s from VF-41 shot down two Libyan Su-22s that fired on them.', conf: 'documented' },
-      { kind: 'action', date: 'Spring 2027 (planned)', title: 'Deactivation', why: 'Oldest carrier in the fleet; expected to begin deactivation in spring 2027.', conf: 'documented', src: SRC.twzSG },
+      
     ] },
   'CVN-72': { name: 'USS Abraham Lincoln', type: 'CVN', cls: 'Nimitz class', comm: 1989, commDate: '11 Nov 1989', crew: 3000, home: 'San Diego → Bremerton (by end 2026)', wiki: W('USS_Abraham_Lincoln_(CVN-72)'),
-    honors: [ { kind: 'action', date: 'Nov 2025 – 10 Oct 2026', title: '10-month Epic Fury deployment', why: 'Extended Middle East deployment of 300+ days supporting operations against Iran, relieved by George Washington.', conf: 'documented', src: SRC.twzOct17L } ] },
-  'CVN-70': { name: 'USS Carl Vinson', type: 'CVN', cls: 'Nimitz class', comm: 1982, commDate: '13 Mar 1982', crew: 3000, home: 'San Diego, Calif.', wiki: W('USS_Carl_Vinson'), honors: [] },
-  'CVN-76': { name: 'USS Ronald Reagan', type: 'CVN', cls: 'Nimitz class', comm: 2003, commDate: '12 Jul 2003', crew: 3000, home: 'Bremerton, Wash.', wiki: W('USS_Ronald_Reagan'), honors: [] },
-  'CVN-69': { name: 'USS Dwight D. Eisenhower', type: 'CVN', cls: 'Nimitz class', comm: 1977, commDate: '18 Oct 1977', crew: 3000, home: 'Norfolk, Va.', wiki: W('USS_Dwight_D._Eisenhower'), honors: [] },
+    honors: [
+      { kind: 'award', code: 'MUC', date: '1998 · 2000', title: 'Meritorious Unit Commendation (×2, battle group)', why: 'Awarded to the carrier battle group for the 1998 and 2000 Southern Watch deployments to the Persian Gulf. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiLincoln },
+      { kind: 'award', code: 'E', date: '2010 · awarded 3 Feb 2011', title: 'Battle Efficiency “E”', why: 'For high standards of excellence and combat readiness.', conf: 'reported', src: SRC.wikiLincoln }, { kind: 'action', date: 'Nov 2025 – 10 Oct 2026', title: '10-month Epic Fury deployment', why: 'Extended Middle East deployment of 300+ days supporting operations against Iran, relieved by George Washington.', conf: 'documented', src: SRC.twzOct17L } ] },
+  'CVN-70': { name: 'USS Carl Vinson', type: 'CVN', cls: 'Nimitz class', comm: 1982, commDate: '13 Mar 1982', crew: 3000, home: 'San Diego, Calif.', wiki: W('USS_Carl_Vinson'), honors: [
+      { kind: 'award', code: 'CAR', date: '2025', title: 'Combat Action Ribbon', why: 'For combat support against the Houthis in the Red Sea during the 2024–25 deployment. No Navy announcement found; listed in the cited source only.', conf: 'reported', src: SRC.wikiVinson },
+      { kind: 'award', code: 'E', date: '2025 · announced 1 May 2026', title: 'Battle Efficiency “E”', why: 'Aircraft carrier Battle “E” for 2025 from Commander, Naval Air Forces; 11 departments also earned distinction.', conf: 'documented', src: SRC.dvidsVinsonE },
+      { kind: 'award', code: 'E', date: '1990 · 1996 · 1998 · 2001 · 2004 · 2011 · 2015 · 2018 · 2024', title: 'Battle Efficiency “E” (×9)', why: 'Years listed in ship’s awards; 1990 was its first COMNAVAIRPAC Battle “E”.', conf: 'reported', src: SRC.wikiVinson },
+      { kind: 'award', code: 'NUC', date: '1998 · 2001', title: 'Navy Unit Commendation (×2)', why: 'Years listed in ship’s awards. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiVinson },
+      { kind: 'award', code: 'MUC', date: '1985 · 1995 · 1996 · 1999 · 2012', title: 'Meritorious Unit Commendation (×5)', why: 'First award for operations Nov 1984 – May 1985. Citation text not in the cited source.', conf: 'reported', src: SRC.wikiVinson }
+    ] },
+  'CVN-76': { name: 'USS Ronald Reagan', type: 'CVN', cls: 'Nimitz class', comm: 2003, commDate: '12 Jul 2003', crew: 3000, home: 'Bremerton, Wash.', wiki: W('USS_Ronald_Reagan'), honors: [
+      { kind: 'award', code: 'E', date: '2006 · 2008 · 2009', title: 'Battle Efficiency “E” (×3)', why: 'The 2006 award was the ship’s first (West Coast carrier, CNAP); 2009 made three in four years.', conf: 'reported', src: SRC.wikiReagan }
+    ] },
+  'CVN-69': { name: 'USS Dwight D. Eisenhower', type: 'CVN', cls: 'Nimitz class', comm: 1977, commDate: '18 Oct 1977', crew: 3000, home: 'Norfolk, Va.', wiki: W('USS_Dwight_D._Eisenhower'), honors: [
+      { kind: 'award', code: 'CAR', date: 'Oct 2023 – Apr 2024 · approved 2024', title: 'Combat Action Ribbon (strike group)', why: 'Approved by SECNAV Carlos Del Toro and NAVCENT for the strike group’s Red Sea engagements against Houthi missiles and drones.', conf: 'documented', src: SRC.mtIkeCAR },
+      { kind: 'award', code: 'NUC', date: '1980 · others not listed', title: 'Navy Unit Commendation (×3)', why: 'The 1980 award was for the extended Indian Ocean cruise during the Iran hostage crisis. Other periods not given in the cited source.', conf: 'reported', src: SRC.wikiIke },
+      { kind: 'award', code: 'MUC', date: 'dates not listed', title: 'Meritorious Unit Commendation (×8)', why: 'Ribbon with one silver and two bronze stars. Periods not given in the cited source.', conf: 'reported', src: SRC.wikiIke },
+      { kind: 'award', code: 'E', date: '1979 · 1980 · 1981 · 1985 · 1990 · 1998 · 1999 · 2006 · 2012 · 2022', title: 'Battle Efficiency “E” (×10)', why: 'Most battle-efficient carrier in the Atlantic Fleet in each listed year.', conf: 'reported', src: SRC.wikiIke },
+      { kind: 'award', code: 'NEM', date: 'dates not listed', title: 'Navy Expeditionary Medal (×3)', why: 'Ribbon with two bronze stars. Periods not given in the cited source.', conf: 'reported', src: SRC.wikiIke }
+    ] },
   'CVN-78': { name: 'USS Gerald R. Ford', type: 'CVN', cls: 'Ford class (lead ship)', comm: 2017, commDate: '22 Jul 2017', crew: 2600, home: 'Norfolk, Va.', wiki: W('USS_Gerald_R._Ford'),
-    honors: [ { kind: 'action', date: 'Jun 2025 – May 2026', title: 'Record-long deployment', why: 'Redirected to the Caribbean in Nov 2025 ahead of Operation Absolute Resolve, then to the Middle East; logged a modern-era record deployment before returning home in May 2026.', conf: 'documented', src: SRC.twzMay17 } ] },
-  'CVN-75': { name: 'USS Harry S. Truman', type: 'CVN', cls: 'Nimitz class', comm: 1998, commDate: '25 Jul 1998', crew: 3000, wiki: W('USS_Harry_S._Truman'), honors: [] },
-  'CVN-74': { name: 'USS John C. Stennis', type: 'CVN', cls: 'Nimitz class', comm: 1995, commDate: '9 Dec 1995', crew: 3000, wiki: W('USS_John_C._Stennis'), honors: [] },
+    honors: [
+      { kind: 'award', code: 'CUP', date: '2023', title: 'Battenberg Cup', why: 'Best all-around ship in the Fleet; cited in the Navy release on the ship’s 2024 Battleship Fund Award.', conf: 'documented', src: SRC.dvidsFordBSF },
+      { kind: 'award', code: 'E', date: 'c. 2023–2025 (years not stated)', title: 'Battle Efficiency “E” (×2)', why: 'A June 2025 Navy release says the ship earned two Battle “E” awards in the past two years without naming the years.', conf: 'documented', src: SRC.dvidsFordBSF }, { kind: 'action', date: 'Jun 2025 – May 2026', title: 'Absolute Resolve & Middle East deployment', why: 'Redirected to the Caribbean in Nov 2025 ahead of Operation Absolute Resolve, then to the Middle East; logged a modern-era record deployment before returning home in May 2026.', conf: 'documented', src: SRC.twzMay17 } ] },
+  'CVN-75': { name: 'USS Harry S. Truman', type: 'CVN', cls: 'Nimitz class', comm: 1998, commDate: '25 Jul 1998', crew: 3000, wiki: W('USS_Harry_S._Truman'), honors: [
+      { kind: 'award', code: 'CAR', date: 'Dec 2024 – May 2025 · approved 1 Jun 2025', title: 'Combat Action Ribbon (strike group)', why: 'For Red Sea combat against the Houthis; hostile-fire dates were not verified until 11 Aug 2025, delaying the award to individual sailors.', conf: 'documented', src: SRC.whroTrumanCAR },
+      { kind: 'award', code: 'CUP', date: '2003', title: 'Battenberg Cup', why: 'Best all-around ship in the Atlantic Fleet.', conf: 'reported', src: SRC.wikiTruman },
+      { kind: 'award', code: 'E', date: '2003 · 2004 · 2005 · 2008 · 2009 · 2010 · 2014', title: 'Battle Efficiency “E” (×7)', why: 'East Coast aircraft carrier Battle “E”.', conf: 'reported', src: SRC.wikiTruman }
+    ] },
+  'CVN-74': { name: 'USS John C. Stennis', type: 'CVN', cls: 'Nimitz class', comm: 1995, commDate: '9 Dec 1995', crew: 3000, wiki: W('USS_John_C._Stennis'), honors: [
+      { kind: 'award', code: 'E', date: '2019 · awarded 5 Mar 2020', title: 'Battle Efficiency “E”', why: 'For sustained performance through 2019, competing against other Nimitz-class carriers.', conf: 'documented', src: SRC.dvidsStennisE }
+    ] },
 };
 
 // Fleet areas — label anchors

@@ -9,8 +9,7 @@ const LEADERS_FLAG = {
     since: 'Jun 2026',
     bio: 'A naval aviator who began as an enlisted submarine sonar technician, reaching first class petty officer before being commissioned through Officer Candidate School in 1997 under the Seaman-to-Admiral program. He flew the F-14A with VF-41 and later the Super Hornet, and is a TOPGUN graduate. He relieved Rear Adm. Wilson Marks aboard USS Theodore Roosevelt at Pearl Harbor on 24 June 2026.',
     career: ['Deputy Director, Strategy, Plans and Policy (J5), U.S. Space Command', 'Director of Operations (N3), U.S. Pacific Fleet', 'Commander, Carrier Air Wing 3', 'CO, Strike Fighter Squadron 41', 'Officer Candidate School 1997 (Seaman-to-Admiral)'],
-    photo: 'people/csg9.webp',
-    photoCredit: 'U.S. Navy photo (Wikimedia Commons: File:RDML_Marcos_A._Jasso_(2).jpg)',
+    photo: 'people/csg9.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://commons.wikimedia.org/wiki/File:RDML_Marcos_A._Jasso_(2).jpg',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Carrier Strike Group 9 Holds Change of Command (24 Jun 2026)', u: 'https://www.dvidshub.net/news/printable/568526' },
@@ -25,7 +24,7 @@ const LEADERS_FLAG = {
     since: 'Feb 2026',
     bio: 'A Cape Cod, Massachusetts native and 2001 Naval Academy graduate from the surface warfare community. He was executive officer and then commanding officer of USS Fitzgerald during its extended repair and return to the fleet. He relieved Capt. Ryan Leary aboard USS Stethem in San Diego on 20 February 2026.',
     career: ['CO, USS Fitzgerald (DDG-62)', 'XO, USS Fitzgerald (DDG-62)', 'Operations Officer, Carrier Strike Group 11', 'Naval Academy 2001'],
-    photo: null, photoCredit: null,
+    photo: 'people/desron23.webp', photoCredit: 'U.S. Navy photo (official portrait, CNSP)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/3902967/capt-scott-wilbur/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Destroyer Squadron Two Three Holds Change of Command (20 Feb 2026)', u: 'https://www.dvidshub.net/news/printable/558532' },
@@ -53,8 +52,7 @@ const LEADERS_FLAG = {
     since: 'Aug 2026',
     bio: 'A surface warfare officer from Sierra Vista, Arizona, who commanded USS Preble and later Destroyer Squadron 23 and Surface Development Squadron 1. He spent several shore tours in surface officer assignments at Navy Personnel Command, the last as assistant commander (PERS-4). He relieved Rear Adm. Eric Anduze aboard USS George Washington on 12 August 2026, after the carrier left Da Nang.',
     career: ['Assistant Commander (PERS-4), Navy Personnel Command', 'Commander, Surface Development Squadron 1', 'Commodore, Destroyer Squadron 23', 'CO, USS Preble (DDG-88)', 'Director, Surface Warfare Assignments (PERS-41)'],
-    photo: 'people/csg5.webp',
-    photoCredit: 'U.S. Navy photo (Wikimedia Commons: File:RDML_Jeffrey_L._Heames.jpg)',
+    photo: 'people/csg5.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://commons.wikimedia.org/wiki/File:RDML_Jeffrey_L._Heames.jpg',
     conf: 'confirmed',
     src: [
       { t: 'SURFPAC — Task Force 70, Carrier Strike Group 5 Holds Change of Command (11 Aug 2026)', u: 'https://www.surfpac.navy.mil/Media/News/Article/4586915/task-force-70-carrier-strike-group-5-holds-change-of-command/' },
@@ -69,7 +67,7 @@ const LEADERS_FLAG = {
     since: 'Aug 2026',
     bio: 'A surface warfare officer commissioned through Officer Candidate School in 2001, who holds biology degrees from Stockton and the University of Delaware. He commanded USS Dewey from October 2019 and was DESRON 15 deputy commodore before he fleeted up. He relieved Capt. David Huljack aboard USS Howard at Yokosuka on 14 August 2026. DESRON 15 is the Navy\'s largest destroyer squadron, with nine forward-deployed destroyers, and its staff supports CSG 5 aboard George Washington.',
     career: ['Deputy Commodore, Destroyer Squadron 15', 'CO, USS Dewey (DDG-105)', 'XO, USS Dewey (DDG-105)', 'Combat Systems Officer, USS Monterey (CG-61)', 'OCS 2001'],
-    photo: null, photoCredit: null,
+    photo: 'people/desron15.webp', photoCredit: 'U.S. Navy photo (official portrait, CNSP)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4166936/capt-neil-gabriel/',
     conf: 'confirmed',
     src: [
       { t: 'SURFPAC — DESRON 15 holds change of command ceremony aboard USS Howard (DDG 83) (13 Aug 2026)', u: 'https://www.surfpac.navy.mil/Media/News/Article/4586095/desron-15-holds-change-of-command-ceremony-aboard-uss-howard-ddg-83-at-commande/' },
@@ -83,7 +81,7 @@ const LEADERS_FLAG = {
     since: 'Dec 2024',
     bio: 'An F/A-18 pilot from Fargo, North Dakota, who was a TOPGUN instructor and led the Blue Angels as commanding officer. He also commanded VFA-81. He was CVW-5 deputy from July 2023 and took command at MCAS Iwakuni on 12 December 2024. A May 2026 Navy photo caption still names him as commander. Air wing tours are often around 18 months, so a relief in late 2026 is possible.',
     career: ['Deputy Commander, Carrier Air Wing 5', 'CO, Navy Flight Demonstration Squadron (Blue Angels)', 'CO, Strike Fighter Squadron 81', 'TOPGUN instructor'],
-    photo: null, photoCredit: null,
+    photo: 'people/cvw5.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Organization/Carrier-Air-Wing-CVW-5/Leaders/Commander/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Carrier Air Wing 5 holds change of command (12 Dec 2024)', u: 'https://www.dvidshub.net/news/printable/487375' },
@@ -99,8 +97,7 @@ const LEADERS_FLAG = {
     since: null,
     bio: 'A surface warfare officer from the Bronx who entered the Navy through the BOOST program in 1989 and was commissioned through NROTC at Jacksonville University in 1994. He commanded USS Stockdale and Destroyer Squadron 7, and his first flag tour was Commander, Navy Recruiting Command. He led the Bush strike group through COMPTUEX and onto deployment on 31 March 2026, and his Navy biography still lists him in command as of October 2026.',
     career: ['Commander, Navy Recruiting Command', 'CO, Surface Warfare Schools Command', 'Commodore, Destroyer Squadron 7', 'CO, USS Stockdale (DDG-106)', 'NROTC, Jacksonville University 1994'],
-    photo: 'people/csg10.webp',
-    photoCredit: 'U.S. Navy photo by MC2 Caleb Dyal (Wikimedia Commons: File:Alexis_T._Walker_(2).jpg)',
+    photo: 'people/csg10.webp', photoCredit: 'U.S. Navy photo by Mass Communication Specialist 2nd Class Caleb Dyal (official portrait)', photoSrc: 'https://commons.wikimedia.org/wiki/File:Alexis_T._Walker_(2).jpg',
     conf: 'confirmed',
     src: [
       { t: 'U.S. Navy — Rear Admiral Alexis T. Walker, flag officer biography (updated 2 Oct 2026)', u: 'https://www.navy.mil/Leadership/Flag-Officer-Biographies/BioDisplay/Article/2978782/rear-admiral-alexis-t-walker/' },
@@ -115,7 +112,7 @@ const LEADERS_FLAG = {
     since: null,
     bio: 'A surface warfare officer who leads the destroyer squadron embarked with the George H.W. Bush strike group. A Navy photo caption shows him speaking to media at Naval Station Norfolk as the carrier departed on deployment on 31 March 2026. No change of command has been reported since, and his start date was not found.',
     career: ['Commodore, Destroyer Squadron 22'],
-    photo: null, photoCredit: null,
+    photo: 'people/desron22.webp', photoCredit: 'U.S. Navy photo by Abrionna Thompson (official portrait)', photoSrc: 'https://www.surflant.usff.navy.mil/Leadership/All-Leadership/Article/3955131/commodore-destroyer-squadron-22/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS George H.W. Bush (CVN 77) departs Naval Station Norfolk, photo caption (31 Mar 2026)', u: 'https://www.dvidshub.net/image/9592020/uss-george-hw-bush-cvn-77-departs-naval-station-norfolk' },
@@ -128,7 +125,7 @@ const LEADERS_FLAG = {
     since: 'Mar 2026',
     bio: 'A Cohasset, Massachusetts native and 2002 Naval Academy graduate who earned his wings at Kingsville, Texas, in 2004. He relieved Capt. Martin Fentress Jr. on 19 March 2026 in an airborne ceremony over NAS Oceana, just before the Bush deployment.',
     career: ['Naval Academy 2002', 'Naval aviator, winged 2004 (Kingsville, Texas)'],
-    photo: null, photoCredit: null,
+    photo: 'people/cvw7.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airlant.usff.navy.mil/Organization/Carrier-Air-Wings/Carrier-Air-Wing-CVW-7/DCAG/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Carrier Air Wing 7 Holds Airborne Change of Command (20 Mar 2026)', u: 'https://www.dvidshub.net/news/printable/561034' },
@@ -144,7 +141,7 @@ const LEADERS_FLAG = {
     since: null,
     bio: 'He commands the amphibious squadron of Boxer, Portland and Comstock. A May 2026 Navy story about Typhoon Sinlaku relief on Guam names him as commodore. His start date and earlier career were not verified; his SURFPAC biography page could not be loaded.',
     career: ['Commodore, Amphibious Squadron 1'],
-    photo: null, photoCredit: null,
+    photo: 'people/phibron1.webp', photoCredit: 'U.S. Navy photo (official portrait, CNSP)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/3504665/capt-wayne-p-liebold/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Boxer ARG and 11th MEU Sailors and Marines Provide Post-Typhoon Sinlaku Relief (5 May 2026)', u: 'https://www.dvidshub.net/news/printable/564492' },
@@ -157,7 +154,7 @@ const LEADERS_FLAG = {
     since: 'Jun 2024',
     bio: 'A Marine artillery officer from Tamarac, Florida, commissioned from the Naval Academy in 2001. He commanded 2nd Battalion, 11th Marines and is a 2023 National War College graduate. He relieved Col. Thomas M. Siverts as 11th MEU commander at Camp Pendleton on 11 June 2024, and a Marine Corps photo caption shows him still in command aboard USS Boxer in the CENTCOM area on 8 October 2026.',
     career: ['National War College 2023', 'CO, 2nd Battalion, 11th Marines', 'Battery commander, 5th Battalion, 10th Marines', 'Naval Academy 2001'],
-    photo: null, photoCredit: null,
+    photo: 'people/meu11.webp', photoCredit: 'U.S. Marine Corps photo (official command board portrait)', photoSrc: 'https://www.11thmeu.marines.mil/Leaders/Biography/Article/1355300/colonel-caleb-hyatt/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Sergeant Major of the Marine Corps visits Marines and Sailors aboard USS Boxer, photo caption (8 Oct 2026)', u: 'https://www.dvidshub.net/image/10004458' },
@@ -189,7 +186,7 @@ const LEADERS_FLAG = {
     since: 'Jun 2025',
     bio: 'He relieved Col. Stuart W. Glenn as 13th MEU commander at Camp Pendleton on 13 June 2025. His earlier career could not be verified from an official biography. He led the unit through workups with Makin Island and PHIBRON 7. A Marine Corps photo caption shows him still in command aboard Makin Island in the 7th Fleet area on 26 October 2026.',
     career: ['Commanding Officer, 13th MEU (Jun 2025–)'],
-    photo: null, photoCredit: null,
+    photo: 'people/meu13.webp', photoCredit: 'U.S. Marine Corps photo (official command board portrait)', photoSrc: 'https://www.13thmeu.marines.mil/Leaders/Article/1214057/col-richard-alvarez/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — 13th MEU Award and Recognition Ceremony, photo caption (26 Oct 2026)', u: 'https://www.dvidshub.net/image/10082462' },

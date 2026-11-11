@@ -875,7 +875,7 @@ function personView(id) {
   <div class="ibody">
     <div class="phead">${avatar(p)}<div style="min-width:0"><div class="ititle">${esc(p.rank)} ${esc(p.name)}</div><div class="isub">${esc(p.billet)}</div>
       <div style="margin-top:6px;display:flex;gap:8px;align-items:center"><span class="conf ${esc(p.conf)}">${esc(p.conf)}</span>${p.since ? `<span class="hullno">since ${esc(p.since)}</span>` : ''}</div></div></div>
-    ${p.photo && PHOTO_DATA[p.photo] && p.photoCredit ? `<div class="pcred">Portrait: ${esc(p.photoCredit)}</div>` : ''}
+    ${p.photo && PHOTO_DATA[p.photo] && p.photoCredit ? `<div class="pcred">Portrait: ${p.photoSrc ? `<a href="${esc(p.photoSrc)}" target="_blank" rel="noopener">${esc(p.photoCredit)}</a>` : esc(p.photoCredit)}</div>` : ''}
     ${p.bio ? `<p class="note">${esc(p.bio)}</p>` : ''}
     ${p.career && p.career.length ? `<div class="h5"><span>Career</span></div><ul class="career">${p.career.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     <div class="h5"><span>Sources</span></div>

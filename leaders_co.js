@@ -11,7 +11,7 @@ const LEADERS_CO = {
     since: 'Oct 2025',
     bio: 'Houston native and 2000 Naval Academy graduate; a strike-fighter aviator who flew with VX-23, VFA-87 and VFA-15. Relieved Capt. Brian Schrum on Oct. 23, 2025, after serving as executive officer of USS George Washington and commanding USS San Antonio. Navy photos show him still in command in March 2026, flying a Growler from the ship.',
     career: ['CO, USS San Antonio (LPD 17)', 'XO, USS George Washington (CVN 73)', 'XO, VFA-15 (last before disestablishment)', 'VFA-87 and VX-23', 'Naval Academy 2000'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-71.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://web.archive.org/web/20260430014251/https://www.airpac.navy.mil/Organization/USS-Theodore-Roosevelt-CVN-71/Leaders/Commanding-Officer/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Theodore Roosevelt Holds Change of Command (24 Oct 2025)', u: 'https://www.dvidshub.net/news/printable/551191' },
@@ -25,7 +25,7 @@ const LEADERS_CO = {
     since: 'Jan 2025',
     bio: 'Born in Detroit and raised in Denver; a 2000 Naval Academy graduate (electrical engineering) and surface warfare officer. He previously commanded USS Benfold in Yokosuka and was a White House Fellow at the National Economic Council. His SURFPAC biography (Jan 2025) and the ship\'s leaders page list him as CO. No change-of-command story was found, so treat as reported.',
     career: ['CO, USS Benfold (DDG 65)', 'White House Fellow, National Economic Council', 'USS Ramage (DDG 61)', 'USS Raven (MHC 61)', 'Naval Academy 2000'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cg-65.webp', photoCredit: 'U.S. Navy photo by CNSP (official portrait)', photoSrc: 'https://web.archive.org/web/20260122161814/https://www.surfpac.navy.mil/Ships/USS-Chosin-CG-65/Leaders/',
     conf: 'reported',
     src: [
       { t: 'SURFPAC — Capt. Robert W. McFarlin IV biography (21 Jan 2025)', u: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4035279/capt-robert-w-mcfarlin-iv' },
@@ -39,7 +39,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'Surface warfare officer who was a plank owner of USS Sterett and served as chief engineer on USS Paul Hamilton and USS Chosin. He was the ship\'s executive officer as of Nov 2024 and is now listed as CO on the SURFPAC leaders page. No change-of-command story or date was found.',
     career: ['XO, USS Paul Hamilton (DDG 60)', 'Chief engineer, USS Chosin (CG 65)', 'Chief engineer, USS Paul Hamilton (DDG 60)', 'Plank owner, USS Sterett (DDG 104)'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-60.webp', photoCredit: 'U.S. Navy photo by CNSP (official portrait)', photoSrc: 'https://web.archive.org/web/20251208045238/https://www.surfpac.navy.mil/Ships/USS-Paul-Hamilton-DDG-60/Leaders/',
     conf: 'reported',
     src: [
       { t: 'SURFPAC — USS Paul Hamilton (DDG 60) leaders page', u: 'https://www.surfpac.navy.mil/Ships/USS-Paul-Hamilton-DDG-60/Leaders' },
@@ -53,7 +53,7 @@ const LEADERS_CO = {
     since: 'Oct 2024',
     bio: 'Surface warfare officer who moved up from executive officer to command USS Decatur, relieving Cmdr. Matthew Furtado at a change of command on Ford Island, Pearl Harbor, on Oct. 8, 2024. The newest source naming him is his Oct 2024 SURFPAC biography. Two years on, a relief is likely, so this is reported only.',
     career: ['XO, USS Decatur (DDG 73)'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-73.webp', photoCredit: 'U.S. Navy photo by CNSP (official portrait)', photoSrc: 'https://web.archive.org/web/20250324203652/https://www.surfpac.navy.mil/Leaders/Biography/Article/3935781/cdr-david-p-huscher/',
     conf: 'reported',
     src: [
       { t: 'SURFPAC — Cmdr. David P. Huscher biography (10 Oct 2024)', u: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/3935781/cdr-david-p-huscher' },
@@ -67,7 +67,7 @@ const LEADERS_CO = {
     since: 'May 2026',
     bio: 'Woodbridge, Va., native commissioned through NROTC at Virginia Tech in 2009; surface warfare officer. Moved up from executive officer to relieve Cmdr. Brent Holloway at Pearl Harbor on May 21, 2026, ahead of the ship\'s deployment. Earlier tours include USS Gonzalez, Patrol Coastal Crew Hotel, USS Mitscher and a Royal Navy exchange posting.',
     career: ['XO, USS Carl M. Levin (DDG 120)', 'Ops / combat systems officer, USS Mitscher (DDG 57)', 'Weapons officer, Patrol Coastal Crew Hotel', 'Exchange officer, Royal Navy HQ', 'Virginia Tech NROTC 2009'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-120.webp', photoCredit: 'U.S. Navy photo by CNSP (official portrait)', photoSrc: 'https://web.archive.org/web/20260124153440/https://www.surfpac.navy.mil/Leaders/Biography/Article/3955277/cdr-benjamin-bond/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Carl M. Levin Holds Change of Command Ceremony (21 May 2026)', u: 'https://www.dvidshub.net/news/printable/567205' },
@@ -82,7 +82,7 @@ const LEADERS_CO = {
     since: 'Mar 2026',
     bio: 'Silver Spring, Md., native commissioned through NROTC at the University of Virginia in 1999; a helicopter aviator (HSL-48, HSM-72). He relieved Capt. Timothy Waits at Yokosuka on March 13, 2026. He was previously XO of USS George H.W. Bush and CO of USS Blue Ridge.',
     career: ['CO, USS Blue Ridge (LCC 19)', 'XO, USS George H.W. Bush (CVN 77)', 'HSM-72', 'HSL-48', 'UVA NROTC 1999'],
-    photo: 'people/co-cvn-73.webp', photoCredit: 'U.S. Navy photo (official portrait, via Wikimedia Commons)',
+    photo: 'people/co-cvn-73.webp', photoCredit: 'U.S. Navy photo (official portrait), via Wikimedia Commons', photoSrc: 'https://commons.wikimedia.org/wiki/File:Nicholas_C._DeLeo.png',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — George Washington Change of Command (12 Mar 2026)', u: 'https://www.dvidshub.net/news/printable/560347' },
@@ -97,7 +97,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'Surface warfare officer who commanded the mine countermeasures ship USS Gladiator and the littoral combat ship USS Oakland, then led Engineering Assessments Pacific. His SURFPAC biography dated March 6, 2026 lists him as CO of Robert Smalls, succeeding Capt. Stephen Henz. No change-of-command story was found, so the date is unknown. Stars and Stripes reported in March 2026 that the cruiser is leaving Yokosuka for San Diego.',
     career: ['CO, Engineering Assessments Pacific', 'CO, USS Oakland (LCS 24)', 'CO, USS Gladiator (MCM 11)'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cg-62.webp', photoCredit: 'U.S. Navy photo by CNSP (official portrait)', photoSrc: 'https://web.archive.org/web/20260216051206/https://www.surfpac.navy.mil/Leaders/Biography/Article/2875337/cdr-francisco-x-garza/',
     conf: 'reported',
     src: [
       { t: 'SURFPAC — Capt. Francisco X. Garza biography (6 Mar 2026)', u: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4431205/capt-francisco-x-garza' },
@@ -111,7 +111,7 @@ const LEADERS_CO = {
     since: 'Feb 2026',
     bio: 'Relieved Capt. Holman Agard aboard the forward-deployed destroyer at Yokosuka on Feb. 28, 2026. Shoup has been a captain\'s (O-6) command since 2024 so it can host a warfare commander in Carrier Strike Group 5. Further biographical details were not found.',
     career: [],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-86.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://web.archive.org/web/20221007180632/https://www.surfpac.navy.mil/Leaders/Biography/Article/2480726/cdr-william-s-buford/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Shoup holds change of command ceremony in Yokosuka (27 Feb 2026)', u: 'https://www.dvidshub.net/news/printable/559245' },
@@ -124,7 +124,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'Surface warfare officer who was Benfold\'s executive officer from mid-2024 and has since taken command, succeeding Cmdr. Richard Mayer (CO as of Sept 2025). The handover date was not found. Stars and Stripes named her as CO when the ship returned to its new homeport of Naval Station Everett on Oct. 16, 2026, after an eight-month deployment.',
     career: ['XO, USS Benfold (DDG 65)'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-65.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://web.archive.org/web/20251208033626/https://www.surfpac.navy.mil/Ships/USS-Benfold-DDG-65/Leaders/',
     conf: 'reported',
     src: [
       { t: 'Stars and Stripes — Benfold returns to Everett (17 Oct 2026)', u: 'https://www.stripes.com/branches/navy/2026-10-17/ben-fold-returns-everett-23181392.html' },
@@ -140,7 +140,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'MH-60S helicopter pilot from Prospect, Ohio, commissioned through NROTC after graduating from Miami University in 2000. He commanded HSC-8 and then USS New York (LPD 21) from January 2025. He relieved Capt. Robert Bibeau, who took the ship on deployment on March 31, 2026; the date of the relief was not found. Navy, Stars and Stripes and WHRO reports from Oct–Nov 2026 name him as CO while the carrier operates in the Middle East.',
     career: ['CO, USS New York (LPD 21)', 'CO, HSC-8', 'Miami University NROTC 2000'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-77.webp', photoCredit: 'U.S. Navy photo by Abrionna Thompson (official portrait)', photoSrc: 'https://web.archive.org/web/20260115090002/https://www.surflant.usff.navy.mil/Leadership/All-Leadership/Article/4043162/commanding-officer-uss-new-york-lpd-21',
     conf: 'confirmed',
     src: [
       { t: 'WHRO — Commanders of the USS George HW Bush say they aren\'t sure when the ship will return to Norfolk (5 Nov 2026)', u: 'https://www.whro.org/military-veterans/2026-11-05/commanders-of-the-uss-george-hw-bush-say-they-arent-sure-when-the-ship-will-return-to-norfolk' },
@@ -170,7 +170,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'A U.S. 2nd Fleet release names him as CO when Donald Cook deployed from Mayport on March 25, 2026; no change-of-command story was found. A Navy biography of a Cmdr. Sean W. Hanley (likely the same officer) describes a Belmar, N.J., native who commanded the patrol ship USS Thunderbolt and was XO of USS Mason in 2024.',
     career: ['XO, USS Mason (DDG 87) (2024, per Navy bio)', 'CO, USS Thunderbolt (PC 12)', 'CNO Strategic Studies Group fellow'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-ddg-75.webp', photoCredit: 'U.S. Navy photo by Abrionna Thompson (official portrait)', photoSrc: 'https://web.archive.org/web/20250426045714/https://www.surflant.usff.navy.mil/Leadership/All-Leadership/Article/3738103/executive-officer-uss-mason-ddg-87',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Donald Cook Departs Mayport for Deployment (25 Mar 2026)', u: 'https://www.dvidshub.net/news/printable/561259' },
@@ -201,7 +201,7 @@ const LEADERS_CO = {
     since: 'Jan 2026',
     bio: 'Westford, Mass., native commissioned through NROTC at the College of the Holy Cross in 2002; surface warfare officer. He moved up from executive officer to become Makin Island\'s 13th CO, relieving Capt. Jose Arana in San Diego on Jan. 9, 2026. He previously commanded USS Pinckney and deployed to Mosul, Iraq, with the Army\'s 443rd Civil Affairs Battalion.',
     career: ['XO, USS Makin Island (LHD 8)', 'CO, USS Pinckney (DDG 91)', 'XO, USS Pinckney (DDG 91)', 'Individual augmentee, 443rd Civil Affairs Bn (Iraq)', 'Holy Cross NROTC 2002'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-lhd-8.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4374920/capt-ryan-p-conole/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Makin Island change of command ceremony (9 Jan 2026)', u: 'https://www.dvidshub.net/image/9485460/makin-island-change-command-ceremony' },
@@ -228,7 +228,7 @@ const LEADERS_CO = {
     since: null,
     bio: 'Peekskill, N.Y., native and 2002 Naval Academy graduate; a naval aviator with more than 3,000 flight hours and 500 carrier arrested landings who completed nuclear power training in 2021. He succeeded Capt. Ryan Billington (CO as of Aug 2025) sometime before Feb 2026; no ceremony date was found. He led the ship during the April 2026 recovery of NASA\'s Artemis II crew.',
     career: ['Naval Nuclear Power School 2021', 'Naval aviator (3,000+ hours)', 'Naval Academy 2002'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-lpd-26.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/2391829/captain-erik-kenny/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS John P. Murtha holds Artemis II all-hands call (11 Apr 2026)', u: 'https://www.dvidshub.net/image/9612427/uss-john-p-murtha-holds-artemis-ii-all-hands-call-press-conference' },
@@ -244,7 +244,7 @@ const LEADERS_CO = {
     since: 'Mar 2026',
     bio: 'Eugene, Ore., native commissioned from the Naval Academy in 2002 and designated a naval aviator in 2004. He was Boxer\'s executive officer from Nov 2024 and relieved Capt. Jason Tumlinson at Naval Base San Diego on March 13, 2026.',
     career: ['XO, USS Boxer (LHD 4)', 'Naval aviator (2004)', 'Naval Academy 2002'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-lhd-4.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/3964829/capt-eli-c-owre/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Boxer Change of Command (13 Mar 2026)', u: 'https://www.dvidshub.net/news/printable/560551' },
@@ -257,7 +257,7 @@ const LEADERS_CO = {
     since: 'Jun 2025',
     bio: 'Rockledge, Fla., native who enlisted in 1999 as a religious program specialist and was commissioned through the Seaman to Admiral program in 2006 (The Citadel, electrical engineering). He relieved Cmdr. Byron Stocks in San Diego on June 12, 2025, after serving as XO of USS Lake Erie. The newest source naming him is about 17 months old, so this is reported.',
     career: ['XO, USS Lake Erie (CG 70)', 'USS John S. McCain (DDG 56)', 'USS Antietam (CG 54)', 'USS Mustin (DDG 89)', 'STA-21 commission 2006'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-lsd-45.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4214982/cdr-raymond-t-ball-jr/',
     conf: 'reported',
     src: [
       { t: 'DVIDS — USS Comstock Change of Command (12 Jun 2025)', u: 'https://www.dvidshub.net/news/printable/501508' },
@@ -270,7 +270,7 @@ const LEADERS_CO = {
     since: 'Jan 2026',
     bio: 'Watertown, N.Y., native commissioned through NROTC at Rensselaer Polytechnic Institute in 2003; surface warfare officer. He commanded USS Harpers Ferry from April 2020 and took command of Portland in January 2026, succeeding Capt. Eric Thompson. Source is his official SURFPAC biography; no change-of-command story was found.',
     career: ['CO, USS Harpers Ferry (LSD 49)', 'XO, USS Mobile Bay (CG 53)', 'Notre Dame NROTC instructor', 'USS Milius (DDG 69)', 'RPI NROTC 2003'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-lpd-27.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4374742/capt-wil-fensterer/',
     conf: 'confirmed',
     src: [
       { t: 'SURFPAC — Capt. Wil Fensterer biography (9 Jan 2026)', u: 'https://www.surfpac.navy.mil/Leaders/Biography/Article/4374742/capt-wil-fensterer/' },
@@ -285,7 +285,7 @@ const LEADERS_CO = {
     since: 'Sep 2025',
     bio: 'Born in Key West and raised in Deerfield, Ill.; 1999 Naval Academy graduate and F/A-18 pilot who commanded VFA-143. Before taking command on Sept. 21, 2025, he was XO of John F. Kennedy (CVN 79) and CO of USS Mesa Verde. He took Nimitz around South America to her final homeport of Norfolk in July 2026.',
     career: ['CO, USS Mesa Verde (LPD 19)', 'XO, John F. Kennedy (CVN 79)', 'CO, VFA-143', 'Joint Staff J-6', 'Naval Academy 1999'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-68.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/4312799/captain-joseph-j-furco/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Nimitz arrives to final homeport of Naval Station Norfolk (9 Jul 2026)', u: 'https://www.dvidshub.net/news/printable/569611' },
@@ -299,7 +299,7 @@ const LEADERS_CO = {
     since: 'Jun 2025',
     bio: 'Long Beach, Calif., native and 1998 Naval Academy graduate; a naval aviator with more than 2,700 flight hours who earlier commodored Amphibious Squadron 1. He relieved Capt. Pete Riebe on June 18, 2025, and brought Lincoln home to San Diego on Oct. 8, 2026, after a nearly 11-month deployment that included combat operations. Capt. Matthew Ventimiglia is slated to relieve him, but no change of command had been reported as of the snapshot.',
     career: ['Commodore, Amphibious Squadron 1', 'CO, USS Anchorage (LPD 23)', 'Pacific Partnership 2024-2 mission commander', 'Naval Academy 1998'],
-    photo: 'people/co-cvn-72.webp', photoCredit: 'U.S. Navy photo by MC1 Ryan McLearnon (via Wikimedia Commons)',
+    photo: 'people/co-cvn-72.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/4221164/captain-daniel-j-keeler/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Abraham Lincoln Changes Command (18 Jun 2025)', u: 'https://www.dvidshub.net/news/printable/501047' },
@@ -315,7 +315,7 @@ const LEADERS_CO = {
     since: 'Jul 2025',
     bio: 'Tinley Park, Ill., native and 1999 Naval Academy graduate; an E-2C Hawkeye naval flight officer who commanded VAW-116. He was XO of USS Nimitz and commanded USS Anchorage before relieving Capt. Matthew Thomas at Pearl Harbor on July 30, 2025. He led the ship through a maintenance period completed in June 2026.',
     career: ['CO, USS Anchorage (LPD 23)', 'XO, USS Nimitz (CVN 68)', 'CO, VAW-116', 'Naval Academy 1999'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-70.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/4260378/captain-joshua-f-wenker/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Carl Vinson holds change of command (28 Jul 2025)', u: 'https://www.dvidshub.net/news/printable/544335' },
@@ -329,7 +329,7 @@ const LEADERS_CO = {
     since: 'Oct 2024',
     bio: 'Boca Raton, Fla., native and 1997 Naval Academy graduate; an F/A-18 pilot with more than 2,500 flight hours. He relieved Capt. Daryle Cardone in San Diego on Oct. 3, 2024, after commanding USS Blue Ridge and serving as XO of USS Abraham Lincoln. Navy photos still show him in command in April 2026 during the ship\'s maintenance at Bremerton.',
     career: ['CO, USS Blue Ridge (LCC 19)', 'XO, USS Abraham Lincoln (CVN 72)', 'F/A-18 pilot', 'Naval Academy 1997'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-76.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/2393233/captain-dale-gregory-jr/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Ronald Reagan (CVN 76) holds change of command (3 Oct 2024)', u: 'https://www.dvidshub.net/news/printable/482492' },
@@ -343,7 +343,7 @@ const LEADERS_CO = {
     since: 'Mar 2025',
     bio: 'New Rochelle, N.Y., native and 1998 Naval Academy graduate; a strike-fighter aviator who commanded VFA-87 and later USS San Antonio. He took command at Norfolk Naval Shipyard on March 4, 2025, after XO tours including Harry S. Truman, and led Ike through sea trials in April 2026 after a 15-month maintenance period.',
     career: ['CO, USS San Antonio (LPD 17)', 'XO, USS Harry S. Truman (CVN 75)', 'CO, VFA-87', 'Naval Academy 1998'],
-    photo: 'people/co-cvn-69.webp', photoCredit: 'U.S. Navy photo (2021 portrait, via Wikimedia Commons)',
+    photo: 'people/co-cvn-69.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://commons.wikimedia.org/wiki/File:Shane_T._Marchesi.jpg',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Dwight D. Eisenhower welcomes new commanding officer (4 Mar 2025)', u: 'https://www.dvidshub.net/news/printable/492137' },
@@ -358,7 +358,7 @@ const LEADERS_CO = {
     since: 'May 2025',
     bio: 'Wheeling, Ill., native commissioned through NROTC at the University of Kansas in 1998; flew the EA-6B and EA-18G and commanded VAQ-139. He relieved Capt. Rick Burgess on May 12, 2025, after commanding USS Lewis B. Puller, and led Ford through its record 11-month deployment that ended in May 2026.',
     career: ['CO, USS Lewis B. Puller (ESB 3)', 'XO, PCU John F. Kennedy (CVN 79)', 'CO, VAQ-139', 'Kansas NROTC 1998'],
-    photo: null, photoCredit: null,
+    photo: 'people/co-cvn-78.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-Gerald-R-Ford-CVN-78/Commanding-Officer/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Gerald R. Ford (CVN 78) Holds Change of Command (12 May 2025)', u: 'https://www.dvidshub.net/news/printable/497670' },
@@ -372,7 +372,7 @@ const LEADERS_CO = {
     since: 'Jul 2025',
     bio: 'Woodbridge, Va., native and career E-2 Hawkeye pilot and former squadron commander. He moved up from executive officer to relieve Capt. Chris Hill on July 3, 2025, as Truman returned from its Red Sea combat deployment. Navy captions still name him CO in April 2026.',
     career: ['XO, USS Harry S. Truman (CVN 75)', 'CO, USS Mount Whitney (LCC 20)', 'E-2 squadron command'],
-    photo: 'people/co-cvn-75.webp', photoCredit: 'U.S. Navy photo (official portrait, via Wikimedia Commons)',
+    photo: 'people/co-cvn-75.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-Harry-S-Truman-CVN-75/Commanding-Officer/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — USS Harry S. Truman Holds Change of Command Ceremony (3 Jul 2025)', u: 'https://www.dvidshub.net/news/printable/508013' },
@@ -387,7 +387,7 @@ const LEADERS_CO = {
     since: 'Nov 2025',
     bio: 'Bedford, Texas, native and Texas A&M graduate. He relieved Capt. J. Patrick Thompson at Newport News on Nov. 7, 2025, to lead Stennis through the final phases of its refueling and complex overhaul, which began in May 2021. He was XO of USS Dwight D. Eisenhower around 2020.',
     career: ['XO, USS Dwight D. Eisenhower (CVN 69)', 'Texas A&M University'],
-    photo: 'people/co-cvn-74.webp', photoCredit: 'U.S. Navy photo (official portrait, via Wikimedia Commons)',
+    photo: 'people/co-cvn-74.webp', photoCredit: 'U.S. Navy photo (official portrait)', photoSrc: 'https://www.airpac.navy.mil/Leaders/Leader-View/Article/4339202/captain-matthew-j-kiser/',
     conf: 'confirmed',
     src: [
       { t: 'DVIDS — Stennis Holds Change of Command Ceremony (7 Nov 2025)', u: 'https://www.dvidshub.net/news/printable/552094' },

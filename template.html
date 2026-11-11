@@ -105,6 +105,7 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .mk .lbl{font-size:11.5px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:#070b10;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
 .mk .lbl2{font-family:var(--mono);font-size:9.5px;fill:var(--muted);paint-order:stroke;stroke:#070b10;stroke-width:3px;pointer-events:none}
 .mk.dimmed{opacity:.35}
+.mk .leader{stroke:#6d8197;stroke-width:1;stroke-dasharray:2 2;pointer-events:none}
 .pulse{fill:none;stroke-width:1.5;animation:pulse 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
 .wp circle{fill:#070b10;stroke-width:1.5}
@@ -198,6 +199,8 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .act .y{font-family:var(--mono);font-size:12px;color:var(--csg);padding-top:1px}
 .act .tt{font-size:12.5px;font-weight:500}
 .empty{font-size:12px;color:var(--dim);padding:10px 12px;border:1px dashed var(--line2);border-radius:10px;line-height:1.5}
+.fnote{font-size:11.5px;color:var(--dim);padding:10px 8px 4px;line-height:1.5}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--csg);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 
 /* photo credit */
 .pcred{font-size:10.5px;color:var(--dim);margin-top:6px;line-height:1.45}
@@ -466,11 +469,38 @@ function renderStats() {
 
 /* ---------------- rail ---------------- */
 function matches(g) {
+  if (!g) return state.filter === 'all';
   if (state.filter === 'CSG' && g.kind !== 'CSG') return false;
   if (state.filter === 'ARG' && g.kind !== 'ARG') return false;
   if (state.filter === 'CVN' && !g.ships.some(([h]) => SHIPS[h].type === 'CVN')) return false;
   return true;
 }
+// Chip filter applied to a single ship / person, so search results agree with the list and the map.
+// Ships no longer assigned to any group (and their COs) have nowhere to open, so they never appear in results.
+const inGroup = h => !!(SHIPS[h] && GBY[shipGroup[h]]);
+const personInGroup = p => p.hull ? inGroup(p.hull) : !!GBY[p.group];
+const shipOK = h => inGroup(h) && (state.filter === 'CVN' ? SHIPS[h].type === 'CVN' : matches(GBY[shipGroup[h]]));
+const personOK = p => p.hull ? shipOK(p.hull) : !!GBY[p.group] && matches(GBY[p.group]);
+const FILTER_LBL = { CSG: 'Strike groups', ARG: 'Amphibious', CVN: 'Carriers' };
+// Match words in order, ignoring punctuation and spacing ("ddg 120", "ddg-120", "ddg120", "h.w. bush" all hit).
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+function search() {
+  const nq = norm(state.q.trim()); if (!nq) return null;
+  const hit = s => norm(s).includes(nq);
+  const all = {
+    gs: GROUPS.filter(g => hit(g.name + ' ' + g.short + ' ' + (g.desig || '') + ' ' + g.place + ' ' + (g.embarked || ''))),
+    ss: Object.entries(SHIPS).filter(([h, s]) => inGroup(h) && [h, s.name, s.cls, s.nick || ''].some(hit)),
+    ps: Object.entries(PEOPLE).filter(([, p]) => personInGroup(p) && hit(p.name + ' ' + p.billet)),
+  };
+  const r = { gs: all.gs.filter(matches), ss: all.ss.filter(([h]) => shipOK(h)), ps: all.ps.filter(([, p]) => personOK(p)) };
+  r.hidden = all.gs.length + all.ss.length + all.ps.length - (r.gs.length + r.ss.length + r.ps.length);
+  // Groups the map should keep lit: matched groups plus the groups of matched ships and people.
+  r.ids = new Set([...r.gs.map(g => g.id), ...r.ss.map(([h]) => shipGroup[h]), ...r.ps.map(([, p]) => p.hull ? shipGroup[p.hull] : p.group).filter(Boolean)]);
+  return r;
+}
+// What the map shows at full strength: groups passing the chip filter and, while searching, the search.
+let searchHits = null;
+const visibleOnMap = g => matches(g) && (!searchHits || searchHits.ids.has(g.id));
 function itemHTML(g) {
   const age = daysOld(g.asOf);
   return `<div class="item ${state.sel === g.id ? 'sel' : ''} ${isPort(g) ? 'dim' : ''}" data-g="${g.id}">
@@ -479,24 +509,23 @@ function itemHTML(g) {
     <div class="meta">${g.ships.length > 1 ? g.ships.length + ' ships' : SHIPS[g.flag] ? g.flag : ''}<br>${age <= 0 ? 'current' : age + 'd old'}</div></div>`;
 }
 function renderList() {
-  const q = state.q.trim().toLowerCase();
-  // Match words in order, ignoring punctuation and spacing ("ddg 120", "ddg-120", "ddg120", "h.w. bush" all hit).
-  const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const nq = norm(q), hit = s => nq && norm(s).includes(nq);
+  searchHits = search();
+  const r = searchHits, fl = FILTER_LBL[state.filter];
   let html = '';
-  if (q) {
-    const gs = GROUPS.filter(g => hit(g.name + ' ' + g.short + ' ' + (g.desig || '') + ' ' + g.place + ' ' + (g.embarked || '')));
-    const ss = Object.entries(SHIPS).filter(([h, s]) => [h, s.name, s.cls, s.nick || ''].some(hit));
+  if (r) {
+    const { gs, ss, ps } = r;
     if (gs.length) html += `<div class="sec"><span>Groups</span><span>${gs.length}</span></div>` + gs.map(itemHTML).join('');
     if (ss.length) html += `<div class="sec"><span>Ships</span><span>${ss.length}</span></div>` + ss.map(([h, s]) =>
       `<div class="ship-hit" data-s="${h}"><span class="badge b-${GBY[shipGroup[h]].kind}" style="min-width:40px;text-align:center">${s.type}</span><div><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="h">${h} · ${esc(GBY[shipGroup[h]].short)}</div></div></div>`).join('');
-    const ps = Object.entries(PEOPLE).filter(([, p]) => hit(p.name + ' ' + p.billet));
     if (ps.length) html += `<div class="sec"><span>People</span><span>${ps.length}</span></div>` + ps.sort(byRole).map(([id, p]) =>
       `<div class="ship-hit" data-p="${id}">${avatar(p)}<div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(p.rank)} ${esc(p.name)}</div><div class="h" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.billet)}</div></div></div>`).join('');
-    if (!html) html = `<div class="empty" style="margin:12px 6px">No group or ship matches “${esc(state.q)}”.</div>`;
+    const more = r.hidden ? `<button class="linkbtn" data-act="allf">Show ${r.hidden} more in All</button>` : '';
+    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${fl ? esc(fl.toLowerCase()) + ' match' : 'group, ship or person matches'} “${esc(state.q)}”.${more ? '<br>' + more : ''}</div>`;
+    else if (more) html += `<div class="fnote">${r.hidden} match${r.hidden > 1 ? 'es' : ''} hidden by the ${esc(fl)} filter · ${more}</div>`;
   } else {
     const secs = [['Deployed', g => g.status === 'deployed'], ['Underway', g => g.status === 'underway'], ['In port & maintenance', isPort]];
     secs.forEach(([t, fn]) => { const gs = GROUPS.filter(g => fn(g) && matches(g)); if (gs.length) html += `<div class="sec"><span>${t}</span><span>${gs.length}</span></div>` + gs.map(itemHTML).join(''); });
+    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${esc((fl || 'groups').toLowerCase())} in this snapshot.</div>`;
   }
   $('#list').innerHTML = html;
 }
@@ -582,6 +611,8 @@ function placeOverlay() {
   const slot = {};
   const mg = overlay.append('g');
   const clusters = [];
+  const obst = [], labels = []; let selAt = null; // screen-space boxes labels must avoid; label jobs placed after every marker is down
+  if (sg && state.layers.tracks) sg.track.forEach((t, i) => { if (i < sg.track.length - 1 && t[3]) { const p = P([t[0], t[1]]); if (p) obst.push({ x: p[0] - 4, y: p[1] - 16, w: 12 + 5.6 * (t[2] + ' · ' + t[3]).length, h: 20 }); } });
   shown.filter(g => !isPort(g)).forEach(g => {
     const p = P(g.pos); if (!p) return;
     const c = clusters.find(c => Math.hypot(c.x - p[0], c.y - p[1]) < 46);
@@ -589,17 +620,20 @@ function placeOverlay() {
     else clusters.push({ x: p[0], y: p[1], m: [g] });
   });
   const clustered = new Set();
-  clusters.filter(c => c.m.length > 1 && !c.m.some(g => g.id === state.sel)).forEach(c => {
+  clusters.filter(c => c.m.length > 1 && !c.m.some(g => g.id === state.sel)).forEach((c, ci) => {
     c.m.forEach(g => clustered.add(g.id));
-    const cg = mg.append('g').attr('class', 'mk cluster').attr('transform', `translate(${c.x},${c.y})`);
+    const dim = !c.m.some(visibleOnMap);
+    const cg = mg.append('g').attr('class', 'mk cluster' + (dim ? ' dimmed' : '')).attr('transform', `translate(${c.x},${c.y})`);
     cg.append('circle').attr('class', 'pulse').attr('r', 14).attr('stroke', '#dbe5ef');
     cg.append('circle').attr('r', 24).attr('fill', 'transparent');
     cg.append('circle').attr('r', 15).attr('fill', '#0c131b').attr('stroke', '#dbe5ef').attr('stroke-width', 1.5);
     const kinds = c.m.map(g => g.kind);
     c.m.forEach((g, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / c.m.length; cg.append('circle').attr('cx', 15 * Math.cos(a)).attr('cy', 15 * Math.sin(a)).attr('r', 3.5).attr('fill', KHEX[g.kind]); });
     cg.append('text').attr('text-anchor', 'middle').attr('y', 4.5).attr('font-family', 'IBM Plex Mono').attr('font-weight', 600).attr('font-size', 13).attr('fill', '#dbe5ef').text(c.m.length);
-    cg.append('text').attr('class', 'lbl').attr('x', 22).attr('y', -2).text(c.m.map(g => g.short.replace(/ (CSG|ARG)$/, '')).join(' · '));
-    cg.append('text').attr('class', 'lbl2').attr('x', 22).attr('y', 11).text(`${kinds.filter(k => k === 'CSG').length} CSG · ${kinds.filter(k => k === 'ARG').length} ARG · ${c.m[0].fleet} — tap to expand`);
+    const id = 'c' + ci; obst.push({ id, x: c.x - 19, y: c.y - 19, w: 38, h: 38 });
+    labels.push({ id, m: cg, x: c.x, y: c.y, r: 19, pri: dim ? 4 : 1, opt: dim,
+      l1: c.m.map(g => g.short.replace(/ (CSG|ARG)$/, '')).join(' · '),
+      l2: `${kinds.filter(k => k === 'CSG').length} CSG · ${kinds.filter(k => k === 'ARG').length} ARG · ${c.m[0].fleet} — tap to expand` });
     cg.on('pointerenter', e => { if (e.pointerType === 'mouse') showClusterTip(c.m, e); }).on('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); }).on('pointerleave', hideTip)
       .on('click', e => { e.stopPropagation(); hideTip(); const k = Math.min(14, transform.k * 3); const [px, py] = transform.invert([c.x, c.y]); svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * px, H / 2 - k * py).scale(k)); });
   });
@@ -609,18 +643,21 @@ function placeOverlay() {
     const key = Math.round(g.pos[0] * 2) + ':' + Math.round(g.pos[1] * 2);
     const n = slot[key] = (slot[key] || 0) + 1;
     const dy = (n - 1) * 20;
-    const sel = state.sel === g.id;
-    const filtered = !matches(g);
-    const m = mg.append('g').attr('class', 'mk' + (filtered || (state.sel && !sel) ? ' dimmed' : '')).attr('data-g', g.id).attr('transform', `translate(${p[0]},${p[1] + dy})`);
+    const sel = state.sel === g.id, port = isPort(g);
+    const dim = !sel && (!visibleOnMap(g) || !!state.sel);
+    const m = mg.append('g').attr('class', 'mk' + (dim ? ' dimmed' : '')).attr('data-g', g.id).attr('transform', `translate(${p[0]},${p[1] + dy})`);
     if (g.status === 'deployed') m.append('circle').attr('class', 'pulse').attr('r', 12).attr('stroke', KHEX[g.kind]);
     m.append('circle').attr('r', 22).attr('fill', 'transparent');
     m.append('g').html(markerSymbol(g, sel));
-    if (!isPort(g) || k > 2.2 || sel) {
-      m.append('text').attr('class', 'lbl').attr('x', isPort(g) ? 10 : 16).attr('y', isPort(g) ? 4 : -2).text(isPort(g) ? g.short : g.short);
-      if (!isPort(g)) m.append('text').attr('class', 'lbl2').attr('x', 16).attr('y', 11).text(`${g.ships.length} ship${g.ships.length > 1 ? 's' : ''} · ${g.fleet}`);
-    }
-    if (sel) drawFormation(g, [p[0], p[1] + dy]);
+    const r = port ? 7 : 12, y = p[1] + dy;
+    obst.push({ id: g.id, x: p[0] - r, y: y - r, w: 2 * r, h: 2 * r });
+    if (!port || k > 2.2 || sel)
+      labels.push({ id: g.id, m, x: p[0], y, r: port ? 7 : 13, pri: sel ? 0 : (port ? 2 : 1) + (dim ? 3 : 0), opt: !sel && (port || dim),
+        l1: g.short, l2: port ? null : `${g.ships.length} ship${g.ships.length > 1 ? 's' : ''} · ${g.fleet}` });
+    if (sel) selAt = [g, [p[0], y]];
   });
+  if (selAt) drawFormation(selAt[0], selAt[1], obst); // after all markers, so the ring can swing clear of them
+  placeLabels(labels, obst);
   mg.selectAll('.mk:not(.cluster)').on('pointerenter', (e) => { if (e.pointerType === 'mouse') showTip(e.currentTarget.dataset.g, e); })
     .on('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); })
     .on('pointerleave', hideTip)
@@ -629,16 +666,84 @@ function placeOverlay() {
   mg.selectAll('.mk').filter(function () { return this.dataset.g === state.sel; }).raise();
   overlay.select('.formation').raise();
 }
-function drawFormation(g, c) {
+/* Label placement: greedy, highest priority first. Each label tries spots around its marker (right first, as before),
+   then spots further out joined by a leader line, and takes the first one that hits no marker, formation node or
+   label already placed. A low-priority label (in port / dimmed) with no clear spot is dropped (its tooltip remains);
+   others take the least-overlapping spot, first trying without their second line. Re-run on every zoom/pan. */
+const textWCache = {};
+const textW = (el, cls, s) => textWCache[cls + '|' + s] ??= el.getComputedTextLength();
+function labelBounds() {
+  // Keep labels out from under the open inspector (side panel on desktop, bottom sheet on phones).
+  if (!state.sel) return [2, 2, W - 2, H - 2];
+  if (matchMedia('(max-width:820px)').matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - $('#mapwrap').getBoundingClientRect().top)];
+  return [2, 2, W - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24) - 2, H - 2];
+}
+const overlapA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+function placeLabels(labels, obst) {
+  const B = labelBounds(), placed = [];
+  // the zoom buttons float over the map's top-left corner: treat them as an obstacle too
+  const zb = document.querySelector('.zoombtns'), mr = $('#mapwrap').getBoundingClientRect();
+  if (zb) { const r = zb.getBoundingClientRect(); if (r.width) obst.push({ id: '_zoom', x: r.left - mr.left - 4, y: r.top - mr.top - 4, w: r.width + 8, h: r.height + 8 }); }
+  labels.sort((a, b) => a.pri - b.pri).forEach(L => {
+    const t1 = L.m.append('text').attr('class', 'lbl').text(L.l1);
+    const t2 = L.l2 ? L.m.append('text').attr('class', 'lbl2').text(L.l2) : null;
+    const w1 = textW(t1.node(), 'lbl', L.l1), w2 = t2 ? textW(t2.node(), 'lbl2', L.l2) : 0;
+    const inB = L.x >= B[0] && L.x <= B[2] && L.y >= B[1] && L.y <= B[3];
+    const cost = b => {
+      let o = 0;
+      for (const q of placed) o += overlapA(b, q);
+      for (const q of obst) if (q.id !== L.id) o += overlapA(b, q);
+      const ob = inB ? b.w * b.h - overlapA(b, { x: B[0], y: B[1], w: B[2] - B[0], h: B[3] - B[1] }) : 0;
+      return o + ob * 0.6;
+    };
+    const tryLines = two => {
+      const w = Math.max(w1, two ? w2 : 0) + 2, h = two ? 28 : 16, r = L.r, g = r + 3, tr = two ? -14 : -8, d = r * 0.7;
+      // [box-left, box-top, text-anchor] relative to the marker; ring 0 hugs it, rings 1-2 need a leader line
+      const ring = e => [[g + e, tr, 's'], [-g - e - w, tr, 'e'], [d + e * .7, -d - h - e * .7, 's'], [d + e * .7, d + e * .7, 's'],
+        [-w / 2, -g - h - e, 'm'], [-w / 2, g + e, 'm'], [-d - w - e * .7, -d - h - e * .7, 'e'], [-d - w - e * .7, d + e * .7, 'e']];
+      let best = null;
+      [0, 22, 46].forEach((e, ri) => ring(e).forEach(([bx, by, an], ci) => {
+        if (best && best.c === 0) return;
+        const box = { x: L.x + bx, y: L.y + by, w, h }, c = cost(box);
+        if (!best || c + (ri * 8 + ci) * 0.01 < best.c + best.pen) best = { c, pen: (ri * 8 + ci) * 0.01, bx, by, an, w, h, e, box };
+      }));
+      return best;
+    };
+    let best = tryLines(!!t2);
+    if (best.c > 0 && t2) { const b1 = tryLines(false); if (b1.c < best.c * 0.5) { best = b1; t2.remove(); } }
+    if (best.c > 0 && L.opt) { t1.remove(); if (t2) t2.remove(); return; }
+    const { bx, by, an, w, h } = best;
+    const tx = an === 's' ? bx + 1 : an === 'e' ? bx + w - 1 : bx + w / 2, anchor = { s: 'start', e: 'end', m: 'middle' }[an];
+    t1.attr('x', tx).attr('y', by + 12).attr('text-anchor', anchor);
+    if (t2 && t2.node().isConnected) t2.attr('x', tx).attr('y', by + 25).attr('text-anchor', anchor);
+    if (best.e) {
+      // leader from the marker's edge to the nearest point of the label box
+      const nx = Math.max(bx, Math.min(0, bx + w)), ny = Math.max(by, Math.min(0, by + h)), len = Math.hypot(nx, ny) || 1;
+      L.m.insert('line', 'text').attr('class', 'leader').attr('x1', nx / len * (L.r + 1)).attr('y1', ny / len * (L.r + 1)).attr('x2', nx).attr('y2', ny);
+    }
+    placed.push(best.box);
+  });
+}
+function drawFormation(g, c, obst) {
   if (g.ships.length < 2) return;
   const esc_ = g.ships.filter(([h]) => h !== g.flag);
   const R = 84, fg = overlay.append('g').attr('class', 'formation');
   const n = esc_.length;
+  const ang = (i, rot) => (rot + (n === 1 ? 180 : 70 + 230 * i / (n - 1))) * Math.PI / 180;
+  // Schematic ring: keep the usual orientation unless an escort node would sit on another group's marker; then
+  // rotate it to the nearest orientation with the least overlap.
+  let rot = 0;
+  if (obst) {
+    const hitAt = r => esc_.reduce((s, _, i) => { const x = c[0] + R * Math.cos(ang(i, r)), y = c[1] + R * Math.sin(ang(i, r)); return s + obst.reduce((t, q) => q.id !== g.id ? t + overlapA({ x: x - 20, y: y - 20, w: 40, h: 54 }, q) : t, 0); }, 0);
+    let best = Infinity;
+    for (const r of [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 180]) { const h = hitAt(r); if (h < best - 1) { best = h; rot = r; } if (!h) break; }
+  }
   esc_.forEach(([h, conf], i) => {
-    const a = (n === 1 ? 180 : 70 + 230 * i / (n - 1)) * Math.PI / 180;
+    const a = ang(i, rot);
     const x = c[0] + R * Math.cos(a), y = c[1] + R * Math.sin(a);
     fg.append('line').attr('class', 'form-line').attr('x1', c[0]).attr('y1', c[1]).attr('x2', x).attr('y2', y);
     const s = SHIPS[h], col = KHEX[g.kind];
+    if (obst) obst.push({ x: x - 20, y: y - 20, w: 40, h: 58 });
     const node = fg.append('g').attr('class', 'fnode').attr('transform', `translate(${x},${y})`).attr('data-s', h);
     node.append('circle').attr('class', 'bg').attr('r', 19).attr('stroke', col)
       .attr('stroke-dasharray', conf === 'reported' ? '4 3' : conf === 'unconfirmed' ? '1.5 3' : null).attr('stroke-opacity', conf === 'unconfirmed' ? .6 : 1);
@@ -852,12 +957,14 @@ function selectGroup(id, fly = true) {
   setHash();
 }
 function openShip(h) {
+  if (!SHIPS[h] || !GBY[shipGroup[h]]) return; // group-less hull: nothing to show it in
   closePop();
   if (!state.sel || !GBY[state.sel].ships.some(x => x[0] === h)) { state.sel = shipGroup[h]; renderList(); drawWorld(); placeOverlay(); flyTo(GBY[state.sel]); }
   state.ship = h; state.person = null; renderInspector(); setHash();
 }
 function openPerson(id) {
   const p = PEOPLE[id]; if (!p) return;
+  if (p.hull ? !GBY[shipGroup[p.hull]] : !GBY[p.group]) return; // unassigned hull / no group
   if (p.hull) openShip(p.hull); else if (p.group && p.group !== state.sel) selectGroup(p.group, true); else if (state.ship) { state.ship = null; }
   closePop(); state.person = id; renderInspector();
 }
@@ -867,14 +974,16 @@ function setHash() {
   try { history.replaceState(null, '', hsh ? '#' + hsh : location.pathname + location.search); } catch (e) { location.hash = hsh; }
 }
 function fromHash() {
-  const h = (location.hash || '').slice(1); if (!h) return;
+  const h = (location.hash || '').slice(1).replace(/^group-/, ''); if (!h) return; // '#group-gw' is accepted as an alias of '#gw'
   const [gid, ...rest] = h.split('-'); if (!GBY[gid]) return;
   state.sel = gid; const hull = rest.join('-').toUpperCase();
-  state.ship = SHIPS[hull] ? hull : null;
+  state.ship = SHIPS[hull] && GBY[gid].ships.some(x => x[0] === hull) ? hull : null;
 }
 
 /* ---------------- events ---------------- */
+function setFilter(f) { state.filter = f; document.querySelectorAll('#filters .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderList(); placeOverlay(); }
 $('#list').addEventListener('click', e => {
+  if (e.target.closest('[data-act="allf"]')) return setFilter('all');
   const it = e.target.closest('[data-g]'); if (it) return selectGroup(it.dataset.g === state.sel && !state.ship ? null : it.dataset.g) ;
   const sh = e.target.closest('[data-s]'); if (sh) return openShip(sh.dataset.s);
   const pp = e.target.closest('[data-p]'); if (pp) openPerson(pp.dataset.p);
@@ -892,8 +1001,8 @@ insp.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (pop.classList.contains('on') && !e.target.closest('#pop,.rib,.act')) closePop(); });
 insp.addEventListener('scroll', closePop, true);
-$('#q').addEventListener('input', e => { state.q = e.target.value; renderList(); });
-$('#filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.filter = b.dataset.f; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); renderList(); placeOverlay(); });
+$('#q').addEventListener('input', e => { state.q = e.target.value; renderList(); placeOverlay(); });
+$('#filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
 $('#center').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.center = +b.dataset.c; savePrefs(); syncControls(); transform = d3.zoomIdentity; svg.call(zoom.transform, transform); setupProjection(); drawWorld(); placeOverlay(); if (state.sel) flyTo(GBY[state.sel]); });
 document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => { const l = b.dataset.l; state.layers[l] = !state.layers[l]; savePrefs(); syncControls(); drawWorld(); placeOverlay(); }));
 $('#zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1.6);
@@ -901,7 +1010,7 @@ $('#zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 /
 $('#zfit').onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); } else if (state.person) { state.person = null; renderInspector(); } else if (state.ship) { state.ship = null; renderInspector(); setHash(); } else if (state.sel) closeAll(); }
+  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); placeOverlay(); } else if (state.person) { state.person = null; renderInspector(); } else if (state.ship) { state.ship = null; renderInspector(); setHash(); } else if (state.sel) closeAll(); }
 });
 svg.on('click.bg', e => { if (!e.target.closest('.mk,.fnode') && state.sel && !e.defaultPrevented) {/* keep selection on bg tap to avoid accidental loss while panning */} });
 function syncControls() {
@@ -911,13 +1020,13 @@ function syncControls() {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setupProjection(); drawWorld(); placeOverlay(); }, 120); });
 
 /* ---------------- init ---------------- */
-renderStats(); renderTheater(); syncControls(); fromHash();
+renderStats(); renderTheater(); syncControls(); fromHash(); if (location.hash) setHash(); // normalise aliases / stale hulls
 setupProjection(); drawWorld(); renderList(); placeOverlay(); renderInspector();
 if (state.sel) setTimeout(() => flyTo(GBY[state.sel]), 200);
 addEventListener('hashchange', () => {
   const cur = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
   if (location.hash.slice(1) === cur) return;
-  state.sel = null; state.ship = null; fromHash(); closePop();
+  state.sel = null; state.ship = null; fromHash(); setHash(); closePop();
   renderList(); drawWorld(); placeOverlay(); renderInspector(); if (state.sel) flyTo(GBY[state.sel]);
 });
 })();

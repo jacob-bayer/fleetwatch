@@ -1,6 +1,6 @@
 node_modules/
-test.html
 *.png
-shot*.py
-*.zip
-_uitest/
+!docs/*.png
+_to_delete/
+.claude/
+.DS_Store

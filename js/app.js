@@ -295,7 +295,7 @@ function placeOverlay() {
     c.m.forEach(g => clustered.add(g.id));
     const dim = !c.m.some(visibleOnMap);
     const cg = mg.append('g').attr('class', 'mk cluster' + (dim ? ' dimmed' : '')).attr('transform', `translate(${c.x},${c.y})`);
-    cg.append('circle').attr('class', 'pulse').attr('r', 14).attr('stroke', '#dbe5ef');
+    cg.append('circle').attr('class', 'ring').attr('r', 23).attr('stroke', '#dbe5ef');
     cg.append('circle').attr('r', 24).attr('fill', 'transparent');
     cg.append('circle').attr('r', 15).attr('fill', '#0c131b').attr('stroke', '#dbe5ef').attr('stroke-width', 1.5);
     const kinds = c.m.map(g => g.kind);
@@ -317,7 +317,7 @@ function placeOverlay() {
     const sel = state.sel === g.id, port = isPort(g);
     const dim = !sel && (!visibleOnMap(g) || !!state.sel);
     const m = mg.append('g').attr('class', 'mk' + (dim ? ' dimmed' : '')).attr('data-g', g.id).attr('transform', `translate(${p[0]},${p[1] + dy})`);
-    if (g.status === 'deployed') m.append('circle').attr('class', 'pulse').attr('r', 12).attr('stroke', KHEX[g.kind]);
+    if (g.status === 'deployed') m.append('circle').attr('class', 'ring').attr('r', 19).attr('stroke', KHEX[g.kind]);
     m.append('circle').attr('r', 22).attr('fill', 'transparent');
     m.append('g').html(markerSymbol(g, sel));
     const r = port ? 7 : 12, y = p[1] + dy;

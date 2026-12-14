@@ -86,8 +86,7 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .sphere{fill:#09121b;stroke:#1a2737;stroke-width:1;vector-effect:non-scaling-stroke}
 .grat{fill:none;stroke:#0f1b28;stroke-width:.6;vector-effect:non-scaling-stroke}
 .track{fill:none;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-dasharray:4 5;opacity:.35;transition:opacity .3s}
-.track.hi{opacity:.95;stroke-width:2;animation:march 1.2s linear infinite}
-@keyframes march{to{stroke-dashoffset:-18}}
+.track.hi{opacity:.95;stroke-width:2}
 .fleetlbl{font-family:var(--mono);font-size:12px;letter-spacing:.3em;fill:#22344a;text-transform:uppercase;pointer-events:none;font-weight:600}
 .sealbl{font-size:10.5px;font-style:italic;fill:#2a3d52;pointer-events:none;letter-spacing:.08em}
 .mk{cursor:pointer}
@@ -95,8 +94,7 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .mk .lbl2{font-family:var(--mono);font-size:9.5px;fill:var(--muted);paint-order:stroke;stroke:#070b10;stroke-width:3px;pointer-events:none}
 .mk.dimmed{opacity:.35}
 .mk .leader{stroke:#6d8197;stroke-width:1;stroke-dasharray:2 2;pointer-events:none}
-.pulse{fill:none;stroke-width:1.5;animation:pulse 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.ring{fill:none;stroke-width:1.5;opacity:.4}
 .wp circle{fill:#070b10;stroke-width:1.5}
 .wp text{font-family:var(--mono);font-size:10px;fill:var(--muted);paint-order:stroke;stroke:#070b10;stroke-width:3px}
 .form-line{stroke:#2b3d52;stroke-width:1;stroke-dasharray:2 3}

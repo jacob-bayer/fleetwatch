@@ -244,6 +244,8 @@ function drawWorld() {
   });
   world.attr('transform', transform);
 }
+// Selecting a group only changes which route is bright: toggle the class rather than redraw the coastline.
+const highlightTrack = () => world.selectAll('.track').classed('hi', function () { return this.dataset.g === state.sel; });
 const P = ll => { const p = projection(ll); return p ? transform.apply(p) : null; };
 
 function markerSymbol(g, sel) {
@@ -623,14 +625,14 @@ function flyTo(g) {
 function selectGroup(id, fly = true) {
   closePop(); state.sel = id; state.ship = null; state.person = null;
   if (id && state.layers.home === false && isPort(GBY[id])) {}
-  renderList(); renderInspector(); drawWorld(); placeOverlay();
+  renderList(); renderInspector(); highlightTrack(); placeOverlay();
   if (id && fly) flyTo(GBY[id]);
   setHash();
 }
 function openShip(h) {
   if (!SHIPS[h] || !GBY[shipGroup[h]]) return; // group-less hull: nothing to show it in
   closePop();
-  if (!state.sel || !GBY[state.sel].ships.some(x => x[0] === h)) { state.sel = shipGroup[h]; renderList(); drawWorld(); placeOverlay(); flyTo(GBY[state.sel]); }
+  if (!state.sel || !GBY[state.sel].ships.some(x => x[0] === h)) { state.sel = shipGroup[h]; renderList(); highlightTrack(); placeOverlay(); flyTo(GBY[state.sel]); }
   state.ship = h; state.person = null; renderInspector(); setHash();
 }
 function openPerson(id) {
@@ -639,7 +641,7 @@ function openPerson(id) {
   if (p.hull) openShip(p.hull); else if (p.group && p.group !== state.sel) selectGroup(p.group, true); else if (state.ship) { state.ship = null; }
   closePop(); state.person = id; renderInspector();
 }
-function closeAll() { state.sel = null; state.ship = null; state.person = null; closePop(); renderList(); renderInspector(); drawWorld(); placeOverlay(); setHash(); }
+function closeAll() { state.sel = null; state.ship = null; state.person = null; closePop(); renderList(); renderInspector(); highlightTrack(); placeOverlay(); setHash(); }
 function setHash() {
   const hsh = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
   try { history.replaceState(null, '', hsh ? '#' + hsh : location.pathname + location.search); } catch (e) { location.hash = hsh; }
@@ -675,7 +677,8 @@ insp.addEventListener('scroll', closePop, true);
 $('#q').addEventListener('input', e => { state.q = e.target.value; renderList(); placeOverlay(); });
 $('#filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
 $('#center').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.center = +b.dataset.c; savePrefs(); syncControls(); transform = d3.zoomIdentity; svg.call(zoom.transform, transform); setupProjection(); drawWorld(); placeOverlay(); if (state.sel) flyTo(GBY[state.sel]); });
-document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => { const l = b.dataset.l; state.layers[l] = !state.layers[l]; savePrefs(); syncControls(); drawWorld(); placeOverlay(); }));
+document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => { const l = b.dataset.l; state.layers[l] = !state.layers[l]; savePrefs(); syncControls();
+  world.select('.tracks').style('display', state.layers.tracks ? null : 'none'); placeOverlay(); }));
 $('#zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1.6);
 $('#zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.6);
 $('#zfit').onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
@@ -698,6 +701,6 @@ addEventListener('hashchange', () => {
   const cur = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
   if (location.hash.slice(1) === cur) return;
   state.sel = null; state.ship = null; fromHash(); setHash(); closePop();
-  renderList(); drawWorld(); placeOverlay(); renderInspector(); if (state.sel) flyTo(GBY[state.sel]);
+  renderList(); highlightTrack(); placeOverlay(); renderInspector(); if (state.sel) flyTo(GBY[state.sel]);
 });
 })();

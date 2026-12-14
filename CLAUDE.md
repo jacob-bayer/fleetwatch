@@ -15,11 +15,9 @@ that runs every frame without measuring it.
    with its correction. Ships between sightings are drawn in transit, ships not seen for a while fade with
    "last seen N days ago", and ships with no reports sit at their home port marked "assumed". The rules are in
    `docs/data-model.md`. The page still reads the v1 files, so this also moves it onto `data/log/`.
-2. **Remove animations so the whole page runs smoother.**
-   - `css/style.css`: the two endless keyframe animations, `march` (dashed route lines) and `pulse` (markers),
-     and the 6 `transition`s.
-   - `js/app.js`: the D3 zoom transitions (850 ms when a group is selected, 300 ms zoom buttons, 600 ms fit, the
-     cluster-click zoom). Jump straight to the new view instead.
+2. **Remove the two endless animations so the whole page runs smoother.** In `css/style.css`: `pulse` (the
+   rings pulsing around ships) and `march` (the moving dotted route line). Draw both as still shapes. Keep the
+   animated panning and zooming in `js/app.js`; those are fine.
 
 Also not done: the December data refresh, which would be the first weekly update in the log format.
 

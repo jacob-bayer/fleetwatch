@@ -13,7 +13,7 @@ Fleetwatch does not track ships live. Positions and assignments are a hand-check
 ## How it works
 
 - **No build step.** `index.html` loads plain scripts in order. The data scripts each define global constants. `js/app.js` reads them and draws everything.
-- **Map:** [D3](https://d3js.org/) 7.9.0 draws a Natural Earth projection that can be centered on the Pacific or the Atlantic. [topojson-client](https://github.com/topojson/topojson-client) 3.1.0 decodes the coastlines. Both load from fixed-version CDN URLs. Groups that are close together merge into one marker until you zoom in.
+- **Map:** [D3](https://d3js.org/) 7.9.0 draws a Natural Earth projection that can be centered on the Pacific or the Atlantic. [topojson-client](https://github.com/topojson/topojson-client) 3.1.0 decodes the coastlines. Both load from fixed-version CDN URLs. At world view the map draws a simple coastline built from the 110m country shapes; zoomed in past 1.6x it draws the detailed 50m one, whose file loads the first time it's needed. Groups that are close together merge into one marker until you zoom in.
 - **Inspector:** a side panel on desktop, or a bottom sheet on phones, for groups and ships. Ribbons and notable actions open a popover with their sources.
 - **State in the URL:** `#tr` selects a group and `#tr-cvn-71` selects a ship in it, so any view can be linked. Map center and layer toggles are saved in `localStorage`, along with any photo you drop onto a ship.
 
@@ -37,7 +37,7 @@ Fleetwatch does not track ships live. Positions and assignments are a hand-check
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000/. Opening `index.html` directly from disk also works, because nothing is fetched at runtime.
+Then open http://localhost:8000/. Opening `index.html` directly from disk also works, because every data file is a plain script (the detailed coastline is added as one when you first zoom in).
 
 ## Editing the data
 

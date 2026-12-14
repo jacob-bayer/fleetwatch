@@ -212,13 +212,19 @@ function renderTheater() {
 const svg = d3.select('#map');
 const world = svg.append('g');
 const overlay = svg.append('g');
-const land = topojson.feature(TOPO_LAND, TOPO_LAND.objects.land);
+// Coastline: at world view, the simple 110m outline, merged from the country shapes already loaded. Zoomed in past
+// LAND_DETAIL_K, the detailed 50m one. Its file (data/geo/land-50m.js, 545 KB) loads the first time it's needed, and
+// the swap happens when a zoom or pan ends, never mid-gesture. The 50m outline costs about twice the GPU time per frame.
+const LAND_DETAIL_K = 1.6;
+const land110 = topojson.merge(TOPO_COUNTRIES, TOPO_COUNTRIES.objects.countries.geometries);
+let land50 = null, land50Loading = false;
 const borders = topojson.mesh(TOPO_COUNTRIES, TOPO_COUNTRIES.objects.countries, (a, b) => a !== b);
 const grat = d3.geoGraticule10();
 let projection, path, W = 0, H = 0, transform = d3.zoomIdentity;
 const SEAS = [['Pacific Ocean', [-150, 5]], ['Pacific Ocean', [170, 30]], ['Atlantic Ocean', [-35, 25]], ['Indian Ocean', [78, -18]], ['Arabian Sea', [63, 12]], ['South China Sea', [114, 14]], ['Philippine Sea', [132, 18]], ['Mediterranean', [18, 34]], ['Caribbean', [-75, 15]]];
 
-const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => { transform = e.transform; world.attr('transform', transform); state.k = transform.k; placeOverlay(); hideTip(); });
+const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => { transform = e.transform; world.attr('transform', transform); state.k = transform.k; placeOverlay(); hideTip(); })
+  .on('end', () => showLandDetail());
 svg.call(zoom).on('dblclick.zoom', null);
 svg.on('click', e => { if (e.target === svg.node() || e.target.closest('.world-bg')) { /* background click */ } });
 
@@ -235,14 +241,35 @@ function drawWorld() {
   const bg = world.append('g').attr('class', 'world-bg');
   bg.append('path').datum({ type: 'Sphere' }).attr('class', 'sphere').attr('d', path);
   bg.append('path').datum(grat).attr('class', 'grat').attr('d', path);
-  bg.append('path').datum(land).attr('class', 'land').attr('d', path);
+  bg.append('path').datum(land110).attr('class', 'land land110').attr('d', path);
   bg.append('path').datum(borders).attr('class', 'border').attr('d', path);
+  if (land50) addLand50();
   const tg = world.append('g').attr('class', 'tracks').style('display', state.layers.tracks ? null : 'none');
   GROUPS.filter(g => g.track && g.track.length > 1).forEach(g => {
     tg.append('path').datum({ type: 'LineString', coordinates: g.track.map(t => [t[0], t[1]]) })
       .attr('class', 'track' + (state.sel === g.id ? ' hi' : '')).attr('data-g', g.id).attr('stroke', KHEX[g.kind]).attr('d', path);
   });
   world.attr('transform', transform);
+  showLandDetail();
+}
+// The 50m path goes in under the borders, hidden, and is projected only when first shown (projecting it takes ~16 ms).
+const addLand50 = () => world.select('.world-bg').insert('path', '.border').datum(land50).attr('class', 'land land50').style('display', 'none');
+function showLandDetail() {
+  const detailed = transform.k >= LAND_DETAIL_K;
+  if (detailed && !land50) return loadLand50();
+  const l50 = world.select('.land50');
+  if (detailed && !l50.empty() && !l50.attr('d')) l50.attr('d', path);
+  l50.style('display', detailed ? null : 'none');
+  world.select('.land110').style('display', detailed && !l50.empty() ? 'none' : null);
+}
+function loadLand50() {
+  if (land50Loading) return;
+  land50Loading = true;
+  const s = document.createElement('script');
+  s.src = 'data/geo/land-50m.js';
+  s.onload = () => { land50 = topojson.feature(TOPO_LAND, TOPO_LAND.objects.land); addLand50(); showLandDetail(); };
+  s.onerror = () => { land50Loading = false; s.remove(); }; // keep the 110m outline; try again on the next zoom
+  document.head.appendChild(s);
 }
 // Selecting a group only changes which route is bright: toggle the class rather than redraw the coastline.
 const highlightTrack = () => world.selectAll('.track').classed('hi', function () { return this.dataset.g === state.sel; });

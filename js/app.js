@@ -81,7 +81,11 @@ const photoHTML = (h, opts) => {
 };
 
 /* ---------------- people & air wings ---------------- */
-const PEOPLE = Object.assign({}, LEADERS_FLAG, LEADERS_CO);
+// Leadership is hidden for now (see CLAUDE.md): index.html doesn't load data/leaders_*.js, so these are empty and
+// the leadership sections, commanding officers, person pages and people search don't appear.
+const FLAG_PEOPLE = typeof LEADERS_FLAG === 'undefined' ? {} : LEADERS_FLAG;
+const CO_PEOPLE = typeof LEADERS_CO === 'undefined' ? {} : LEADERS_CO;
+const PEOPLE = Object.assign({}, FLAG_PEOPLE, CO_PEOPLE);
 const ROLE_ORDER = { csg: 0, esg: 1, desron: 2, cvw: 3, phibron: 4, meu: 5, co: 6 };
 const byRole = (a, b) => (ROLE_ORDER[a[1].role] ?? 9) - (ROLE_ORDER[b[1].role] ?? 9);
 const initials = n => { const w = n.split(/\s+/).filter(x => /^[A-Z]/.test(x)); return (w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : ''); };
@@ -90,7 +94,7 @@ const personCard = (id, p) => `<button class="pcard" data-p="${id}">${avatar(p)}
 const srcLinks = list => (list || []).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)} ↗</a>`).join('');
 const wingsFor = (key, val) => Object.entries(AIR_WINGS).filter(([, w]) => w[key] === val);
 function wingHTML(wid, w) {
-  const cag = Object.entries(LEADERS_FLAG).find(([, p]) => p.wing === wid);
+  const cag = Object.entries(FLAG_PEOPLE).find(([, p]) => p.wing === wid);
   return `<div class="wing">
     <div class="wt"><span class="wn">${esc(w.name)}</span><span class="wm">${w.tail ? esc(w.tail) + ' · ' : ''}${w.status === 'embarked' ? 'embarked' : 'ashore'}</span></div>
     ${w.home ? `<div class="ws">${esc(w.home)}</div>` : ''}
@@ -187,7 +191,7 @@ function renderList() {
     if (ps.length) html += `<div class="sec"><span>People</span><span>${ps.length}</span></div>` + ps.sort(byRole).map(([id, p]) =>
       `<div class="ship-hit" data-p="${id}">${avatar(p)}<div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(p.rank)} ${esc(p.name)}</div><div class="h" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.billet)}</div></div></div>`).join('');
     const more = r.hidden ? `<button class="linkbtn" data-act="allf">Show ${r.hidden} more in All</button>` : '';
-    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${fl ? esc(fl.toLowerCase()) + ' match' : 'group, ship or person matches'} “${esc(state.q)}”.${more ? '<br>' + more : ''}</div>`;
+    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${fl ? esc(fl.toLowerCase()) + ' match' : 'group or ship matches'} “${esc(state.q)}”.${more ? '<br>' + more : ''}</div>`;
     else if (more) html += `<div class="fnote">${r.hidden} match${r.hidden > 1 ? 'es' : ''} hidden by the ${esc(fl)} filter · ${more}</div>`;
   } else {
     const secs = [['Deployed', g => g.status === 'deployed'], ['Underway', g => g.status === 'underway'], ['In port & maintenance', isPort]];
@@ -471,7 +475,7 @@ function groupView(g) {
     <p class="note">${esc(g.note)}</p>
     ${g.embarked ? `<div class="h5"><span>Embarked</span></div><dl class="kv"><dt>Units</dt><dd>${esc(g.embarked)}</dd>${g.personnel && g.personnel !== '—' ? `<dt>Personnel</dt><dd>${esc(g.personnel)}</dd>` : ''}</dl>` : ''}
     ${(() => { const wings = wingsFor('group', g.id); const wingIds = new Set(wings.map(w => w[0]));
-      const ppl = Object.entries(LEADERS_FLAG).filter(([, p]) => p.group === g.id && !(p.role === 'cvw' && wingIds.has(p.wing))).sort(byRole);
+      const ppl = Object.entries(FLAG_PEOPLE).filter(([, p]) => p.group === g.id && !(p.role === 'cvw' && wingIds.has(p.wing))).sort(byRole);
       return (ppl.length ? `<div class="h5"><span>Leadership</span><span>${ppl.length}</span></div>${ppl.map(([id, p]) => personCard(id, p)).join('')}` : '')
         + (wings.length ? `<div class="h5"><span>${wings.some(w => w[1].kind === 'ACE') ? 'Aviation' : 'Air wing'}</span><span>${(n => n ? n + ' sqns' : '')(wings.reduce((s, w) => s + (w[1].squadrons || []).length, 0))}</span></div>${wings.map(([id, w]) => wingHTML(id, w)).join('')}` : ''); })()}
     <div class="h5"><span>${g.ships.length > 1 ? 'Composition' : 'Unit'}</span><span>${g.ships.length} ship${g.ships.length > 1 ? 's' : ''}</span></div>
@@ -491,7 +495,7 @@ function shipView(h) {
   const acts = s.honors.map((x, i) => [x, i]).filter(([x]) => x.kind === 'action');
   const age = s.comm ? SNAPD.getUTCFullYear() - s.comm : null;
   const hasUser = !!userPhoto(h), sp = !hasUser && shipPhoto(h);
-  const co = Object.entries(LEADERS_CO).find(([, p]) => p.hull === h);
+  const co = Object.entries(CO_PEOPLE).find(([, p]) => p.hull === h);
   const wings = wingsFor('hull', h);
   return `
   <div class="ihead">

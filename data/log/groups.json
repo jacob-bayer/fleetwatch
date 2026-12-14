@@ -1,0 +1,50 @@
+{
+ "_about": "Named formations. Which ships sail with a group, and when, is in events.jsonl (type \"member\").",
+ "groups": {
+  "tr": {
+   "name": "Theodore Roosevelt CSG",
+   "short": "TR CSG",
+   "kind": "CSG",
+   "desig": "Carrier Strike Group 9",
+   "flag": "CVN-71",
+   "embarked": "Carrier Air Wing 11 · Destroyer Squadron 23",
+   "personnel": "~5,000"
+  },
+  "gw": {
+   "name": "George Washington CSG",
+   "short": "GW CSG",
+   "kind": "CSG",
+   "desig": "Carrier Strike Group 5",
+   "flag": "CVN-73",
+   "embarked": "Carrier Air Wing 5 · Destroyer Squadron 15",
+   "personnel": "—"
+  },
+  "ghwb": {
+   "name": "George H.W. Bush CSG",
+   "short": "GHWB CSG",
+   "kind": "CSG",
+   "desig": "Carrier Strike Group 10",
+   "flag": "CVN-77",
+   "embarked": "Carrier Air Wing 7 · Destroyer Squadron 22",
+   "personnel": "—"
+  },
+  "boxer": {
+   "name": "Boxer ARG",
+   "short": "Boxer ARG",
+   "kind": "ARG",
+   "desig": "w/ 11th Marine Expeditionary Unit",
+   "flag": "LHD-4",
+   "embarked": "11th MEU · VMM-163 (Rein) · VMFA-122 F-35B",
+   "personnel": "—"
+  },
+  "makin": {
+   "name": "Makin Island ARG",
+   "short": "Makin Island ARG",
+   "kind": "ARG",
+   "desig": "w/ 13th Marine Expeditionary Unit",
+   "flag": "LHD-8",
+   "embarked": "13th MEU · VMM-364 (Rein) · VMFA-211 F-35B",
+   "personnel": "2,200+ Marines"
+  }
+ }
+}

@@ -1,0 +1,370 @@
+{
+ "_about": "Publishers carry a reliability grade on the NATO Admiralty scale: A completely reliable, B usually reliable, C fairly reliable, D not usually reliable, E unreliable, F cannot be judged yet. These are starting grades, to be checked against how often each publisher’s claims survive later reports. Sources are cited by key from events.jsonl and data/fleet.js.",
+ "publishers": {
+  "navy": {
+   "name": "U.S. Navy and DoD (Navy.mil, DVIDS, fleet and type-command sites, NVR)",
+   "grade": "A",
+   "domains": [
+    "navy.mil",
+    "dvidshub.net",
+    "marines.mil",
+    "defense.gov"
+   ]
+  },
+  "usni": {
+   "name": "USNI News",
+   "grade": "B",
+   "domains": [
+    "news.usni.org"
+   ]
+  },
+  "twz": {
+   "name": "The War Zone",
+   "grade": "B",
+   "domains": [
+    "twz.com"
+   ]
+  },
+  "stripes": {
+   "name": "Stars and Stripes",
+   "grade": "B",
+   "domains": [
+    "stripes.com"
+   ]
+  },
+  "mt": {
+   "name": "Military Times / Navy Times",
+   "grade": "B",
+   "domains": [
+    "militarytimes.com",
+    "navytimes.com"
+   ]
+  },
+  "local": {
+   "name": "Local news (KPBS, WHRO)",
+   "grade": "B",
+   "domains": [
+    "kpbs.org",
+    "whro.org"
+   ]
+  },
+  "wiki": {
+   "name": "Wikipedia",
+   "grade": "C",
+   "domains": [
+    "wikipedia.org"
+   ]
+  },
+  "navsource": {
+   "name": "NavSource",
+   "grade": "C",
+   "domains": [
+    "navsource.net"
+   ]
+  },
+  "armyrec": {
+   "name": "Army Recognition",
+   "grade": "F",
+   "domains": [
+    "armyrecognition.com"
+   ]
+  }
+ },
+ "sources": {
+  "usniTRsg": {
+   "t": "USNI News — TR CSG pulls into Singapore (6 Nov 2026)",
+   "u": "https://news.usni.org/?p=126450",
+   "pub": "usni"
+  },
+  "twzSG": {
+   "t": "TWZ — Roosevelt arrives in Singapore; carrier fleet status (Nov 2026)",
+   "u": "https://www.twz.com/sea/uss-theodore-roosevelt-arrives-in-singapore-last-stop-before-third-strike-group-reaches-the-middle-east",
+   "pub": "twz"
+  },
+  "twzOct17": {
+   "t": "TWZ — Where Are The Aircraft Carriers? (17 Oct 2026)",
+   "u": "https://www.twz.com/sea/where-are-the-aircraft-carriers-october-17-2026",
+   "pub": "twz"
+  },
+  "arTR": {
+   "t": "Army Recognition — TR CSG escorts",
+   "u": "https://www.armyrecognition.com/news/navy-news/2026/u-s-prepares-deployment-of-three-aircraft-carriers-to-middle-east-as-washington-weighs-new-iran-action",
+   "pub": "armyrec"
+  },
+  "usniGW": {
+   "t": "USNI News — Carrier USS George Washington now in the Middle East (20 Aug 2026)",
+   "u": "https://news.usni.org/2026/08/20/carrier-uss-george-washington-now-in-the-middle-east",
+   "pub": "usni"
+  },
+  "cpfGuam": {
+   "t": "CPF — George Washington CSG arrives in Guam (16 Jun 2026)",
+   "u": "https://www.cpf.navy.mil/Newsroom/News/Article/4519052/george-washington-carrier-strike-group-arrives-in-guam/",
+   "pub": "navy"
+  },
+  "usniOct5": {
+   "t": "USNI News Fleet & Marine Tracker (5 Oct 2026)",
+   "u": "https://news.usni.org/?p=125702",
+   "pub": "usni"
+  },
+  "usniOct13": {
+   "t": "USNI News Fleet & Marine Tracker (13 Oct 2026)",
+   "u": "https://news.usni.org/?p=125893",
+   "pub": "usni"
+  },
+  "usniNov2": {
+   "t": "USNI News Fleet & Marine Tracker (2 Nov 2026)",
+   "u": "https://news.usni.org/?p=126296",
+   "pub": "usni"
+  },
+  "stripesBush": {
+   "t": "Stars and Stripes — Bush CSG in Indian Ocean (24 Apr 2026)",
+   "u": "https://www.stripes.com/branches/navy/2026-04-24/bush-aircraft-carrier-middle-east-indian-ocean-21471610.html",
+   "pub": "stripes"
+  },
+  "arBush": {
+   "t": "Army Recognition — two CSGs in Arabian Sea (Oct 2026)",
+   "u": "https://www.armyrecognition.com/news/navy-news/2026/u-s-navy-deploys-two-carrier-strike-groups-near-iran-to-expand-air-power-across-the-arabian-sea",
+   "pub": "armyrec"
+  },
+  "stripesMI": {
+   "t": "Stars and Stripes — Makin Island ARG deploys (2 Oct 2026)",
+   "u": "https://stripes.com/branches/navy/2026-10-02/makin-island-middle-east-iran-strikes-november-23032862.html",
+   "pub": "stripes"
+  },
+  "navyNUC": {
+   "t": "Navy.mil — GHWB CSG awarded Navy Unit Commendation (20 Jul 2015)",
+   "u": "https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/2262844/ghwb-csg-awarded-navy-unit-commendation/",
+   "pub": "navy"
+  },
+  "dvidsMUC": {
+   "t": "DVIDS — GW earns Meritorious Unit Commendation (2017)",
+   "u": "https://www.dvidshub.net/news/printable/260953",
+   "pub": "navy"
+  },
+  "cpfDamayan": {
+   "t": "CPF — Operation Damayan 7th Fleet update (Nov 2013)",
+   "u": "https://www.cpf.navy.mil/Newsroom/News/Article/2750750/operation-damayan-7th-fleet-update",
+   "pub": "navy"
+  },
+  "wikiMason": {
+   "t": "Wikipedia — USS Mason (DDG-87), citing ship command history",
+   "u": "https://en.wikipedia.org/wiki/USS_Mason_(DDG-87)",
+   "pub": "wiki"
+  },
+  "ntCAR": {
+   "t": "Navy Times — Four ship crews receive Combat Action Ribbon (Nov 2017)",
+   "u": "https://www.navytimes.com/news/your-navy/2017/11/03/four-ship-crews-receive-combat-action-ribbon/",
+   "pub": "mt"
+  },
+  "usniBatt": {
+   "t": "USNI News — Mason recognized as best Atlantic Fleet ship (Oct 2017)",
+   "u": "https://news.usni.org/2017/10/18/destroyer-protected-u-s-ships-houthi-cruise-missiles-recognized-best-atlantic-fleet-ship",
+   "pub": "usni"
+  },
+  "airlantGHWB": {
+   "t": "AIRLANT — USS George H.W. Bush command history",
+   "u": "https://www.airlant.usff.navy.mil/Organization/Aircraft-Carriers/USS-George-HW-Bush-CVN-77/Command-History/",
+   "pub": "navy"
+  },
+  "twzMay17": {
+   "t": "TWZ — Ford is finally home (17 May 2026)",
+   "u": "https://www.twz.com/sea/where-are-the-carriers-as-of-may-17-2026-ford-is-finally-home",
+   "pub": "twz"
+  },
+  "twzOct17L": {
+   "t": "TWZ — Lincoln returns to San Diego (Oct 2026)",
+   "u": "https://www.twz.com/sea/where-are-the-aircraft-carriers-october-17-2026",
+   "pub": "twz"
+  },
+  "pacomMI": {
+   "t": "CPF photo — Makin Island ARG in transit (Aug 2026)",
+   "u": "https://www.cpf.navy.mil/Photo-Gallery/igphoto/2003986408/",
+   "pub": "navy"
+  },
+  "mtFordPUC": {
+   "t": "Military Times — Ford Carrier Strike Group receives Presidential Unit Citation (18 May 2026)",
+   "u": "https://www.militarytimes.com/news/your-navy/2026/05/18/ford-carrier-strike-group-receives-presidential-unit-citation-after-historic-deployment/",
+   "pub": "mt"
+  },
+  "mtLincolnPUC": {
+   "t": "Military Times — USS Abraham Lincoln strike group receives Presidential Unit Citation (8 Oct 2026)",
+   "u": "https://www.militarytimes.com/news/your-navy/2026/10/08/uss-abraham-lincoln-strike-group-receives-presidential-unit-citation/",
+   "pub": "mt"
+  },
+  "kpbsLincoln": {
+   "t": "KPBS — Shelter Island crowd welcomes home USS Abraham Lincoln (9 Oct 2026)",
+   "u": "https://www.kpbs.org/news/military/2026/10/09/shelter-island-crowd-welcomes-home-uss-abraham-lincoln-some-protest-ship-conditions-and-iran-war",
+   "pub": "local"
+  },
+  "usniNov9": {
+   "t": "USNI News Fleet & Marine Tracker (9 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/09/usni-news-fleet-and-marine-tracker-nov-9-2026",
+   "pub": "usni"
+  },
+  "usniWPP6": {
+   "t": "USNI News — Western Pacific Pulse (6 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/06/usni-news-western-pacific-pulse-nov-6-2026",
+   "pub": "usni"
+  },
+  "usniGW13": {
+   "t": "USNI News — USS George Washington heading west, Lincoln deployment nears 9 months (13 Aug 2026)",
+   "u": "https://news.usni.org/2026/08/13/uss-george-washington-heading-west-lincoln-deployment-nears-9-months",
+   "pub": "usni"
+  },
+  "usniGWscs": {
+   "t": "USNI News — George Washington CSG in the South China Sea after Philippine-Chinese clashes (27 Jul 2026)",
+   "u": "https://news.usni.org/2026/07/27/george-washington-csg-in-the-south-china-sea-after-philippine-chinese-clashes",
+   "pub": "usni"
+  },
+  "usniAug24": {
+   "t": "USNI News Fleet & Marine Tracker (24 Aug 2026)",
+   "u": "https://news.usni.org/2026/08/24/usni-news-fleet-and-marine-tracker-aug-24-2026",
+   "pub": "usni"
+  },
+  "usniTRdep": {
+   "t": "USNI News — USS Theodore Roosevelt deploys from San Diego, USS Abraham Lincoln near Hawaii (28 Sep 2026)",
+   "u": "https://news.usni.org/2026/09/28/uss-theodore-roosevelt-deploys-from-san-diego-uss-abraham-lincoln-near-hawaii",
+   "pub": "usni"
+  },
+  "usniNimitzNor": {
+   "t": "USNI News — USS Nimitz arrives in Norfolk for homeport shift (9 Jul 2026)",
+   "u": "https://news.usni.org/2026/07/09/uss-nimitz-arrives-in-norfolk-for-homeport-shift",
+   "pub": "usni"
+  },
+  "dvidsBenfoldHome": {
+   "t": "DVIDS — USS Benfold (DDG 65) arrives at new homeport (25 Nov 2025)",
+   "u": "https://www.dvidshub.net/news/552414/uss-benfold-ddg-65-arrives-new-homeport",
+   "pub": "navy"
+  },
+  "stripesBenfold": {
+   "t": "Stars and Stripes — USS Benfold returns home after Pacific deployment (17 Oct 2026)",
+   "u": "https://www.stripes.com/branches/navy/2026-10-17/ben-fold-returns-everett-23181392.html",
+   "pub": "stripes"
+  },
+  "stripesSmalls": {
+   "t": "Stars and Stripes — Last Japan-based cruiser departs Yokosuka as Navy phases out Ticonderoga class (5 Oct 2026)",
+   "u": "https://www.stripes.com/theaters/asia_pacific/2026-10-05/uss-robert-smalls-cruiser-yokosuka-japan-23059177.html",
+   "pub": "stripes"
+  },
+  "wikiTR": {
+   "t": "Wikipedia — USS Theodore Roosevelt (CVN-71), “Ship awards” and history",
+   "u": "https://en.wikipedia.org/wiki/USS_Theodore_Roosevelt_(CVN-71)",
+   "pub": "wiki"
+  },
+  "wikiChosin": {
+   "t": "Wikipedia — USS Chosin (CG-65), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Chosin",
+   "pub": "wiki"
+  },
+  "wikiSmalls": {
+   "t": "Wikipedia — USS Robert Smalls (CG-62), “Awards and decorations”",
+   "u": "https://en.wikipedia.org/wiki/USS_Robert_Smalls",
+   "pub": "wiki"
+  },
+  "wikiBenfold": {
+   "t": "Wikipedia — USS Benfold (DDG-65), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Benfold",
+   "pub": "wiki"
+  },
+  "wikiRoss": {
+   "t": "Wikipedia — USS Ross (DDG-71), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Ross_(DDG-71)",
+   "pub": "wiki"
+  },
+  "wikiDecatur": {
+   "t": "Wikipedia — USS Decatur (DDG-73), ship history",
+   "u": "https://en.wikipedia.org/wiki/USS_Decatur_(DDG-73)",
+   "pub": "wiki"
+  },
+  "wikiCook": {
+   "t": "Wikipedia — USS Donald Cook (DDG-75), ship history",
+   "u": "https://en.wikipedia.org/wiki/USS_Donald_Cook",
+   "pub": "wiki"
+  },
+  "wikiMakin": {
+   "t": "Wikipedia — USS Makin Island (LHD-8), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Makin_Island_(LHD-8)",
+   "pub": "wiki"
+  },
+  "wikiBoxer": {
+   "t": "Wikipedia — USS Boxer (LHD-4), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Boxer_(LHD-4)",
+   "pub": "wiki"
+  },
+  "navsComstock": {
+   "t": "NavSource — USS Comstock (LSD-45), awards, citations and campaign ribbons",
+   "u": "https://www.navsource.net/archives/10/12/1245.htm",
+   "pub": "navsource"
+  },
+  "wikiNimitz": {
+   "t": "Wikipedia — USS Nimitz (CVN-68), “Awards and decorations” and history",
+   "u": "https://en.wikipedia.org/wiki/USS_Nimitz",
+   "pub": "wiki"
+  },
+  "wikiLincoln": {
+   "t": "Wikipedia — USS Abraham Lincoln (CVN-72), ship history",
+   "u": "https://en.wikipedia.org/wiki/USS_Abraham_Lincoln_(CVN-72)",
+   "pub": "wiki"
+  },
+  "wikiVinson": {
+   "t": "Wikipedia — USS Carl Vinson (CVN-70), “Awards” and history",
+   "u": "https://en.wikipedia.org/wiki/USS_Carl_Vinson",
+   "pub": "wiki"
+  },
+  "wikiReagan": {
+   "t": "Wikipedia — USS Ronald Reagan (CVN-76), ship history",
+   "u": "https://en.wikipedia.org/wiki/USS_Ronald_Reagan",
+   "pub": "wiki"
+  },
+  "wikiIke": {
+   "t": "Wikipedia — USS Dwight D. Eisenhower (CVN-69), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Dwight_D._Eisenhower",
+   "pub": "wiki"
+  },
+  "wikiTruman": {
+   "t": "Wikipedia — USS Harry S. Truman (CVN-75), “Awards”",
+   "u": "https://en.wikipedia.org/wiki/USS_Harry_S._Truman",
+   "pub": "wiki"
+  },
+  "dvidsBattleE19": {
+   "t": "DVIDS — COMNAVSURFOR announces 2019 Battle “E” winners (Mar 2020)",
+   "u": "https://www.dvidshub.net/news/printable/367554",
+   "pub": "navy"
+  },
+  "dvidsBoxerE16": {
+   "t": "DVIDS — Boxer receives 6th consecutive Battle “E” (Mar 2017)",
+   "u": "https://www.dvidshub.net/news/printable/227228",
+   "pub": "navy"
+  },
+  "dvidsBoxer24": {
+   "t": "DVIDS — USS Boxer earns combat readiness, excellence awards (Mar 2024)",
+   "u": "https://www.dvidshub.net/news/printable/466708",
+   "pub": "navy"
+  },
+  "dvidsStennisE": {
+   "t": "DVIDS — John C. Stennis earns Battle Effectiveness Award (Feb 2020)",
+   "u": "https://www.dvidshub.net/news/printable/369305",
+   "pub": "navy"
+  },
+  "dvidsFordBSF": {
+   "t": "DVIDS — Gerald R. Ford wins Battleship Fund Award for U.S. Fleet Forces (Jun 2025)",
+   "u": "https://www.dvidshub.net/news/printable/501771",
+   "pub": "navy"
+  },
+  "dvidsVinsonE": {
+   "t": "DVIDS — USS Carl Vinson earns 2025 Battle “E” award (Jun 2026)",
+   "u": "https://www.dvidshub.net/news/printable/566623",
+   "pub": "navy"
+  },
+  "mtIkeCAR": {
+   "t": "Military Times — Ike CSG crew receives Combat Action Ribbon for Red Sea fight (5 Jul 2024)",
+   "u": "https://www.militarytimes.com/news/your-navy/2024/07/05/ike-csg-crew-receives-combat-action-ribbon-for-red-sea-fight/",
+   "pub": "mt"
+  },
+  "whroTrumanCAR": {
+   "t": "WHRO — After a delay, Truman strike group sailors will receive Combat Action Ribbon (19 Sep 2025)",
+   "u": "https://www.whro.org/military-veterans/2025-09-19/after-a-delay-sailors-from-the-uss-truman-strike-group-will-receive-a-coveted-combat-award",
+   "pub": "local"
+  }
+ }
+}

@@ -221,6 +221,18 @@ let land50 = null, land50Loading = false;
 const borders = topojson.mesh(TOPO_COUNTRIES, TOPO_COUNTRIES.objects.countries, (a, b) => a !== b);
 const grat = d3.geoGraticule10();
 let projection, path, W = 0, H = 0, transform = d3.zoomIdentity;
+// Sizes read by the label placement and flyTo. Reading them inside the zoom handler made the browser redo layout
+// mid-frame on every zoom and pan event, so readLayout() keeps them, whenever the map's box changes size: on resize,
+// and on phones when the wrapping header grows as the web fonts load (no resize event fires then).
+let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null;
+function readLayout() {
+  const r = $('#mapwrap').getBoundingClientRect(); MAP_TOP = r.top;
+  INSP_W = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24;
+  // the zoom buttons float over the map's top-left corner: labels treat them as an obstacle
+  const zb = document.querySelector('.zoombtns')?.getBoundingClientRect();
+  ZOOM_BOX = zb && zb.width ? { id: '_zoom', x: zb.left - r.left - 4, y: zb.top - r.top - 4, w: zb.width + 8, h: zb.height + 8 } : null;
+}
+new ResizeObserver(readLayout).observe($('#mapwrap'));
 const SEAS = [['Pacific Ocean', [-150, 5]], ['Pacific Ocean', [170, 30]], ['Atlantic Ocean', [-35, 25]], ['Indian Ocean', [78, -18]], ['Arabian Sea', [63, 12]], ['South China Sea', [114, 14]], ['Philippine Sea', [132, 18]], ['Mediterranean', [18, 34]], ['Caribbean', [-75, 15]]];
 
 const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => { transform = e.transform; world.attr('transform', transform); state.k = transform.k; placeOverlay(); hideTip(); })
@@ -230,11 +242,11 @@ svg.on('click', e => { if (e.target === svg.node() || e.target.closest('.world-b
 
 function setupProjection() {
   const r = $('#mapwrap').getBoundingClientRect(); W = r.width; H = r.height;
+  readLayout();
   projection = d3.geoNaturalEarth1().rotate([-state.center, 0]).fitExtent([[24, 30], [W - 24, H - 30]], { type: 'Sphere' });
   path = d3.geoPath(projection);
   // Extra room on the right so flyTo can centre an edge group in the space left of the open inspector.
-  const inspW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24;
-  zoom.translateExtent([[-W * 0.25, -H * 0.25], [W * 1.25 + inspW, H * 1.25]]).extent([[0, 0], [W, H]]);
+  zoom.translateExtent([[-W * 0.25, -H * 0.25], [W * 1.25 + INSP_W, H * 1.25]]).extent([[0, 0], [W, H]]);
 }
 function drawWorld() {
   world.selectAll('*').remove();
@@ -375,15 +387,13 @@ const textW = (el, cls, s) => textWCache[cls + '|' + s] ??= el.getComputedTextLe
 function labelBounds() {
   // Keep labels out from under the open inspector (side panel on desktop, bottom sheet on phones).
   if (!state.sel) return [2, 2, W - 2, H - 2];
-  if (matchMedia('(max-width:820px)').matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - $('#mapwrap').getBoundingClientRect().top)];
-  return [2, 2, W - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24) - 2, H - 2];
+  if (matchMedia('(max-width:820px)').matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - MAP_TOP)];
+  return [2, 2, W - INSP_W - 2, H - 2];
 }
 const overlapA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 function placeLabels(labels, obst) {
   const B = labelBounds(), placed = [];
-  // the zoom buttons float over the map's top-left corner: treat them as an obstacle too
-  const zb = document.querySelector('.zoombtns'), mr = $('#mapwrap').getBoundingClientRect();
-  if (zb) { const r = zb.getBoundingClientRect(); if (r.width) obst.push({ id: '_zoom', x: r.left - mr.left - 4, y: r.top - mr.top - 4, w: r.width + 8, h: r.height + 8 }); }
+  if (ZOOM_BOX) obst.push(ZOOM_BOX);
   labels.sort((a, b) => a.pri - b.pri).forEach(L => {
     const t1 = L.m.append('text').attr('class', 'lbl').text(L.l1);
     const t2 = L.l2 ? L.m.append('text').attr('class', 'lbl2').text(L.l2) : null;
@@ -642,10 +652,10 @@ const SHEET = 0.62; // must match #insp height in the phone media query
 function flyTo(g) {
   const p = projection(g.pos); if (!p) return;
   const k = isPort(g) ? 4 : g.ships.length > 1 ? 3.4 : 3;
-  const vw = W - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24);
+  const vw = W - INSP_W;
   // On phones the inspector is a bottom sheet: centre in the strip of map still visible above it.
   let vh = H;
-  if (matchMedia('(max-width:820px)').matches) { const top = $('#mapwrap').getBoundingClientRect().top; vh = Math.max(80, Math.min(H, innerHeight * (1 - SHEET) - 8 - top)); }
+  if (matchMedia('(max-width:820px)').matches) vh = Math.max(80, Math.min(H, innerHeight * (1 - SHEET) - 8 - MAP_TOP));
   const t = d3.zoomIdentity.translate(vw / 2 - k * p[0], vh / 2 - k * p[1]).scale(k);
   svg.transition().duration(850).ease(d3.easeCubicInOut).call(zoom.transform, t);
 }

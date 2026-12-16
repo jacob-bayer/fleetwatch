@@ -134,19 +134,23 @@ function fleetOf(pos) {
 }
 
 /* ---------------- routes ---------------- */
-// Legs between two named places go by sea once js/fleetlog.js can route them (log.routeBetween); until then, and
-// for legs the log routes itself with via points, a straight line in longitude and latitude.
+// Ships in transit come with their leg by sea (pos.route) and how far along it they are (pos.progress: the share of
+// the leg's great-circle length behind them), from js/fleetlog.js. A group's earlier legs are routed the same way:
+// log.routeBetween between two places, and for a leg through via points, the route the resolver gave that leg while
+// the group was on it, so a leg looks the same before and after the group finishes it. d3 draws great-circle arcs
+// between the points, the curves the resolver moves ships along. Route arrays are shared and frozen: they are never
+// changed here, and the same array means the same line, so a track that didn't change isn't re-projected.
 const routeCache = new Map();
-function routeOf(a, b) {
-  const k = a + '>' + b;
+function routeOf(a, b, type) {
+  const k = a + '>' + b + '>' + (type || '');
   if (!routeCache.has(k)) {
     let r = null;
-    if (typeof LOG.routeBetween === 'function') { try { r = LOG.routeBetween(a, b); } catch (e) { r = null; } }
+    if (typeof LOG.routeBetween === 'function') { try { r = LOG.routeBetween(a, b, type ? { type } : undefined); } catch (e) { r = null; } }
     routeCache.set(k, r && r.length > 1 ? r : [PLACES[a].ll, PLACES[b].ll]);
   }
   return routeCache.get(k);
 }
-// The whole leg a ship in transit is on: pos.route when the resolver gives it, else through the log's via points.
+// The whole leg a ship in transit is on: pos.route, or (from an older resolver) through the log's via points.
 function legOf(pos) {
   if (pos.route && pos.route.length > 1) return pos.route;
   const [a, b] = pos.ev, t1 = tEnd(a), t0 = LOG.mid(b.at);
@@ -154,36 +158,62 @@ function legOf(pos) {
   const vias = evs.filter(e => e.type === 'via' && LOG.mid(e.at) > t1 && LOG.mid(e.at) < t0).map(e => e.ll);
   return vias.length ? [PLACES[a.place].ll, ...vias, PLACES[b.place].ll] : routeOf(a.place, b.place);
 }
+// A finished leg from fix a to fix b through via points: the route the resolver gives the ship on a day between them.
+const viaLegCache = new Map();
+function viaLeg(hull, a, b, vias) {
+  const k = (state.asOf || '') + '|' + hull + '|' + a.id + '|' + b.id;
+  if (!viaLegCache.has(k)) {
+    const t1 = tEnd(a), t0 = LOG.mid(b.at), d = Math.floor((t1 + t0) / 2);
+    let r = null;
+    if (d > t1 && d < t0) {
+      const p = LOG.stateAt(LOG.isoOf(d), state.asOf ? { asOf: state.asOf } : {}).ships[hull]?.pos;
+      if (p && p.kind === 'transit' && p.route && p.from === a.place && p.to === b.place) r = p.route;
+    }
+    viaLegCache.set(k, r || [PLACES[a.place].ll, ...vias, PLACES[b.place].ll]);
+  }
+  return viaLegCache.get(k);
+}
 const unwrap = (x, ref) => (x - ref > 180 ? x - 360 : ref - x > 180 ? x + 360 : x);
-// Split a line where a point lies on it (the nearest segment): [up to the point, from the point on].
-function splitAt(line, ll) {
-  let best = 0, bd = Infinity;
-  for (let i = 0; i < line.length - 1; i++) {
-    const [x0, y0] = line[i], x1 = unwrap(line[i + 1][0], x0), y1 = line[i + 1][1], px = unwrap(ll[0], x0), py = ll[1];
-    const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)) : 0;
-    const d = (x0 + t * dx - px) ** 2 + (y0 + t * dy - py) ** 2;
-    if (d < bd) { bd = d; best = i; }
+// Split a leg where the ship is: [behind, ahead]. With pos.progress, exactly, by great-circle length; otherwise at
+// the segment nearest the point.
+const cumCache = new WeakMap();
+function splitLeg(pos) {
+  const line = legOf(pos), ll = pos.ll;
+  let best = 0;
+  if (pos.route && typeof pos.progress === 'number') {
+    let cum = cumCache.get(line);
+    if (!cum) { cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + d3.geoDistance(line[i - 1], line[i])); cumCache.set(line, cum); }
+    const s = pos.progress * cum[cum.length - 1];
+    while (best < cum.length - 2 && cum[best + 1] < s) best++;
+  } else {
+    let bd = Infinity;
+    for (let i = 0; i < line.length - 1; i++) {
+      const [x0, y0] = line[i], x1 = unwrap(line[i + 1][0], x0), y1 = line[i + 1][1], px = unwrap(ll[0], x0), py = ll[1];
+      const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)) : 0;
+      const d = (x0 + t * dx - px) ** 2 + (y0 + t * dy - py) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
   }
   return [line.slice(0, best + 1).concat([ll]), [ll].concat(line.slice(best + 1))];
 }
-// Extra points every 2 degrees, so d3's great-circle arcs between them follow the straight line the resolver moves
-// ships along.
-function densify(line) {
-  const out = [line[0]];
-  for (let i = 1; i < line.length; i++) {
-    const [x0, y0] = line[i - 1], x1 = unwrap(line[i][0], x0), y1 = line[i][1];
-    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2));
-    for (let j = 1; j <= n; j++) { let x = x0 + (x1 - x0) * j / n; if (x > 180) x -= 360; else if (x < -180) x += 360; out.push([x, y0 + (y1 - y0) * j / n]); }
-  }
-  return out;
-}
-function lineThrough(pts) {
-  const out = [];
+// The line through a group's track points, kept per sequence of points so it stays the same array from day to day.
+const lineCache = new Map();
+function lineThrough(pts, hull) {
+  const key = (state.asOf || '') + '|' + hull + '|' + pts.map(p => (p.via ? '@' + p.evs[0].id : p.evs[0].id + ':' + p.evs[p.evs.length - 1].id)).join('>');
+  if (lineCache.has(key)) return lineCache.get(key);
+  const out = [], type = shipType(hull);
+  let lastFix = -1;
   pts.forEach((p, i) => {
-    if (!i) return out.push(p.ll);
-    const q = pts[i - 1];
-    if (!p.via && !q.via) out.push(...routeOf(q.place, p.place).slice(1)); else out.push(p.ll);
+    if (p.via) return;
+    if (lastFix < 0) { for (const v of pts.slice(0, i)) out.push(v.ll); out.push(p.ll); }
+    else {
+      const A = pts[lastFix], vias = pts.slice(lastFix + 1, i).map(v => v.ll);
+      out.push(...(vias.length ? viaLeg(hull, A.evs[A.evs.length - 1], p.evs[0], vias) : routeOf(A.place, p.place, type)).slice(1));
+    }
+    lastFix = i;
   });
+  for (const v of pts.slice(lastFix + 1)) out.push(v.ll);
+  lineCache.set(key, out);
   return out;
 }
 // A group's fixes and via points since its current deployment began, up to day D, oldest first. Repeated sightings
@@ -202,8 +232,8 @@ function groupTrack(g, D) {
     if (e.type === 'fix' && prev && prev.place === e.place) { prev.evs.push(e); continue; }
     pts.push(e.type === 'via' ? { via: true, ll: e.ll, evs: [e] } : { place: e.place, ll: PLACES[e.place].ll, evs: [e] });
   }
-  let past = lineThrough(pts), ahead = null;
-  if (pos.kind === 'transit') { const [a, b] = splitAt(legOf(pos), pos.ll); past = past.length ? past.concat(a.slice(1)) : a; ahead = b; }
+  let past = lineThrough(pts, g.flag), ahead = null;
+  if (pos.kind === 'transit') { const [a, b] = splitLeg(pos); past = past.length ? past.concat(a.slice(1)) : a; ahead = b; }
   return { key: g.key, kind: g.kind, pts, past, ahead };
 }
 // The days a merged track point covers, e.g. '16–19 Oct'
@@ -242,7 +272,7 @@ function buildView() {
   for (const p of Object.values(v.ports)) p.ships.sort(byType);
   v.unknown.sort(byType);
   for (const g of Object.values(v.groups)) if (g.ll) v.tracks[g.key] = groupTrack(g, D);
-  for (const u of v.singles) if (u.pos.kind === 'transit') { const [past, ahead] = splitAt(legOf(u.pos), u.ll); v.tracks[u.key] = { key: u.key, kind: u.kind, pts: [], past, ahead }; }
+  for (const u of v.singles) if (u.pos.kind === 'transit') { const [past, ahead] = splitLeg(u.pos); v.tracks[u.key] = { key: u.key, kind: u.kind, pts: [], past, ahead }; }
   return v;
 }
 const unitOf = key => (key && V ? V.units[key] || null : null);
@@ -582,8 +612,11 @@ function drawTracks() {
   const sel = tg.selectAll('path').data(data, d => d.id);
   sel.exit().remove();
   sel.enter().append('path').merge(sel).each(function (d) {
-    const sig = d.line.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
-    if (this.__sig !== sig) { this.__sig = sig; this.setAttribute('d', path({ type: 'LineString', coordinates: densify(d.line) })); }
+    if (this.__line !== d.line) { // the same array is the same line; a new one may still hold the same points
+      this.__line = d.line;
+      const sig = d.line.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+      if (this.__sig !== sig) { this.__sig = sig; this.setAttribute('d', path({ type: 'LineString', coordinates: d.line })); }
+    }
     this.dataset.k = d.unit;
     setA(this, 'class', d.cls + (d.unit === state.sel ? ' hi' : ''));
     setA(this, 'stroke', KHEX[d.kind] || KHEX.SHIP);

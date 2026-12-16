@@ -75,7 +75,8 @@ function believed() {
 const TYPE_ORDER = ['CVN', 'LHA', 'LHD', 'LPD', 'LSD', 'LCC', 'CG', 'DDG', 'LCS', 'SSBN', 'SSGN', 'SSN', 'MCM', 'ESB', 'ESD', 'EPF', 'AOE', 'AO', 'AKE', 'AS', 'ARS', 'ATF', 'AGOS', 'HST'];
 const typeRank = t => { const i = TYPE_ORDER.indexOf(t); return i < 0 ? 99 : i; };
 const hullNum = h => +(h.match(/(\d+)$/) || [0, 0])[1];
-const byType = (a, b) => typeRank(shipType(a)) - typeRank(shipType(b)) || hullNum(a) - hullNum(b);
+const RANK = {}; // type, then hull number; computed once per hull, since lists are sorted on every slider step
+const byType = (a, b) => (RANK[a] ??= typeRank(shipType(a)) * 1e5 + hullNum(a)) - (RANK[b] ??= typeRank(shipType(b)) * 1e5 + hullNum(b));
 const shipName = h => ROSTER[h]?.name || SHIPS[h]?.name || h;
 const shortName = h => shipName(h).replace(/^(USS|USNS) /, '');
 const shipType = h => ROSTER[h]?.type || SHIPS[h]?.type || '';
@@ -373,13 +374,13 @@ function renderStats() {
     <div class="stat"><div class="v">${ships}</div><div class="k">Ships in groups</div></div>
     <div class="stat"><div class="v">${cvAtSea}<span style="color:var(--dim);font-size:13px">/${cvn.length}</span></div><div class="k">Carriers at sea</div></div>`;
   const el = $('#stats'); if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
-  const d = dmy(state.date), as = state.asOf ? ` · as believed ${recLabel(state.asOf)}` : '';
-  $('#snapdate').textContent = d + as;
-  $('#mapasof').textContent = `Map date ${d}${as} · `;
-  const n = V.unknown.length, unk = $('#unk');
-  unk.textContent = `${n} ship${n === 1 ? '' : 's'} without a known position`;
-  unk.hidden = !n;
+  const d = dmy(state.date), as = state.asOf ? ` · as believed ${recLabel(state.asOf)}` : '', n = V.unknown.length;
+  setText($('#snapdate'), d + as);
+  setText($('#mapasof'), `Map date ${d}${as} · `);
+  setText($('#unk'), `${n} ship${n === 1 ? '' : 's'} without a known position`);
+  if ($('#unk').hidden !== !n) $('#unk').hidden = !n;
 }
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 
 /* ---------------- rail ---------------- */
 // The chip filter, for a map unit (group, ship on its own, port) or a hull.
@@ -503,9 +504,11 @@ let projection, path, W = 0, H = 0, transform = d3.zoomIdentity;
 // Sizes read by the label placement and flyTo. Reading them inside the zoom handler made the browser redo layout
 // mid-frame on every zoom and pan event, so readLayout() keeps them, whenever the map's box changes size: on resize,
 // and on phones when the wrapping header grows as the web fonts load (no resize event fires then).
-let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null, TL_BOX = null;
+// The phone layout and the viewport height are kept too: reading either can force a style and layout pass.
+let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null, TL_BOX = null, IS_PHONE = false, VIEW_H = 0;
 function readLayout() {
   const r = $('#mapwrap').getBoundingClientRect(); MAP_TOP = r.top;
+  IS_PHONE = PHONE.matches; VIEW_H = innerHeight;
   INSP_W = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24;
   // the zoom buttons and the timeline float over the map: labels treat them as obstacles
   const box = (sel, id) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b && b.width ? { id, x: b.left - r.left - 4, y: b.top - r.top - 4, w: b.width + 8, h: b.height + 8 } : null; };
@@ -753,7 +756,7 @@ function lblText(el, prop, cls, s) {
 function labelBounds() {
   // Keep labels out from under the open inspector (side panel on desktop, bottom sheet on phones).
   if (!state.sel) return [2, 2, W - 2, H - 2];
-  if (PHONE.matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - MAP_TOP)];
+  if (IS_PHONE) return [2, 2, W - 2, Math.max(80, VIEW_H * (1 - SHEET) - 8 - MAP_TOP)];
   return [2, 2, W - INSP_W - 2, H - 2];
 }
 const overlapA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -1173,7 +1176,7 @@ function flyTo(ll, k) {
   const vw = W - INSP_W;
   // On phones the inspector is a bottom sheet: centre in the strip of map still visible above it.
   let vh = H;
-  if (PHONE.matches) vh = Math.max(80, Math.min(H, innerHeight * (1 - SHEET) - 8 - MAP_TOP));
+  if (IS_PHONE) vh = Math.max(80, Math.min(H, VIEW_H * (1 - SHEET) - 8 - MAP_TOP));
   const t = d3.zoomIdentity.translate(vw / 2 - k * p[0], vh / 2 - k * p[1]).scale(k);
   svg.transition().duration(850).ease(d3.easeCubicInOut).call(zoom.transform, t);
 }
@@ -1300,18 +1303,59 @@ function syncControls() {
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setupProjection(); drawWorld(); layoutOverlay(); }, 120); });
 
+/* ---------------- timeline ---------------- */
+// The slider fires on every input event. The map redraws at most once per animation frame (state for the date, then
+// keyed updates of tracks and markers, nothing animated); the list, the fleet-area bars, the inspector and the hash
+// follow once the slider rests, or when it's let go.
+const tl = { slider: $('#tslider'), raf: 0, slow: 0 };
+const dayIndex = d => LOG.dayOf(d) - LOG.dayOf(DMIN);
+function setupTimeline() {
+  const n = dayIndex(DMAX), pct = d => `calc(8px + (100% - 16px) * ${(dayIndex(d) / (n || 1)).toFixed(4)})`;
+  tl.slider.max = n;
+  $('#tmin').textContent = dm(DMIN);
+  $('#tmax').textContent = DMAX === todayISO() ? 'today' : dm(DMAX);
+  $('#trecs').innerHTML = [...new Set(RECS.map(r => r.slice(0, 10)))].filter(d => d >= DMIN && d <= DMAX)
+    .map(d => `<i style="left:${pct(d)}" title="Recorded ${dmy(d)}"></i>`).join('');
+  $('#timeline').hidden = false;
+  ro.observe($('#timeline')); readLayout();
+  syncTimeline();
+}
+function syncTimeline() {
+  tl.slider.value = dayIndex(state.date);
+  const late = LOG.dayOf(state.date) - LOG.dayOf(RECS.length ? RECS[RECS.length - 1].slice(0, 10) : DDEF);
+  $('#tdate').textContent = `${new Date(state.date + 'T12:00:00Z').toUTCString().slice(0, 3)} ${dmy(state.date)}`;
+  const note = $('#tnote');
+  note.textContent = state.date === DDEF ? 'day of the latest report' : late > 0 ? `${late} day${late > 1 ? 's' : ''} after the latest report: positions go stale` : '';
+  note.classList.toggle('late', late > 0);
+  $('#tlatest').hidden = state.date === DDEF;
+  tl.slider.setAttribute('aria-valuetext', dmy(state.date));
+}
+function redrawMap() { tl.raf = 0; V = buildView(); drawTracks(); renderStats(); if (state.q) searchHits = search(); layoutOverlay(); }
+function redrawPanels() { clearTimeout(tl.slow); renderList(); renderTheater(); renderInspector(true); setHash(); }
+function setDate(d) {
+  d = clampDate(d);
+  if (d === state.date) return;
+  state.date = d; syncTimeline(); hideTip();
+  if (!tl.raf) tl.raf = requestAnimationFrame(redrawMap);
+  clearTimeout(tl.slow); tl.slow = setTimeout(redrawPanels, 160);
+}
+tl.slider.addEventListener('input', () => setDate(LOG.isoOf(LOG.dayOf(DMIN) + +tl.slider.value)));
+tl.slider.addEventListener('change', () => { if (tl.raf) { cancelAnimationFrame(tl.raf); redrawMap(); } redrawPanels(); });
+document.querySelectorAll('.tstep').forEach(b => b.addEventListener('click', () => setDate(LOG.isoOf(LOG.dayOf(state.date) + +b.dataset.step))));
+$('#tlatest').addEventListener('click', () => setDate(DDEF));
+
 /* ---------------- init ---------------- */
 // The coastline draws at once; markers, list and inspector once the log has loaded.
 syncControls(); setupProjection(); drawWorld(); layoutOverlay();
-function renderAll() { drawTracks(); renderStats(); renderTheater(); renderList(); layoutOverlay(); renderInspector(); }
+function renderAll() { syncTimeline(); drawTracks(); renderStats(); renderTheater(); renderList(); layoutOverlay(); renderInspector(); }
 loadLog().then(() => {
   const tok = fromHash();
   V = buildView(); selectFromToken(tok);
-  renderAll(); setHash(); // normalise aliases and stale hulls
+  setupTimeline(); renderAll(); setHash(); // normalise aliases and stale hulls
   if (state.sel) setTimeout(() => flyToKey(state.sel), 200);
   addEventListener('hashchange', () => {
     if (location.hash.slice(1) === hashString()) return;
-    const date = state.date, asOf = state.asOf, tok = fromHash();
+    const tok = fromHash();
     V = buildView();
     selectFromToken(tok); setHash(); closePop();
     renderAll(); if (state.sel) flyToKey(state.sel);

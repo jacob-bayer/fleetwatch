@@ -63,7 +63,7 @@ Every event has:
 | `type` | Means | Extra fields |
 |---|---|---|
 | `fix` | The subject was at a place. With `until`, it stayed there until then. | `place` (a `places.json` id), optional `detail` ("Changi Naval Base", "Exercise Keen Sword 27"), `until`, `activity` (`arrived`, `departed`), `fleet` |
-| `via` | A routing point between fixes (e.g. "South Atlantic"), so drawn routes stay at sea. Not a sighting. | `label`, `ll` |
+| `via` | A point we know the ship passed between two fixes (e.g. "South Atlantic": round the Cape, not through Suez), and roughly when. Not a sighting. Routes stay at sea without one; see below. | `label`, `ll` |
 | `status` | From `at` on, the subject's status is `status`. | `status`, optional `detail` (e.g. `RCOH`) |
 | `member` | From `at` on, the ship sails with group `in` (`null` = no group). | `in`, optional `from` |
 | `home` | From `at` on, the ship's home port is `port`. | `port` (a `places.json` id) |
@@ -82,11 +82,38 @@ and in Node.
    midpoint). Home port falls back to the NVR roster.
 3. **Position:** the ship's own fixes plus its group's fixes while it was a member, ordered by date.
    - D falls inside a stay (`at` to `until`): that fix.
-   - D falls between two fixes: the map draws it between the two places, through any `via` points. The result
-     is marked `interpolated`: we know it was in transit, not where.
+   - D falls between two fixes at different places: `transit`, somewhere on the sea route between them (below).
+     We know it was in transit, not where.
    - D is after the last fix: hold it, marked `stale` with its age.
    - No fix at all: the home port, marked `assumed`. Most of the 286 ships will sit here until something says
      otherwise.
+
+### Routes by sea
+
+A ship in transit is drawn on a route that stays at sea, never on a straight line across land.
+
+- **Lanes.** `js/fleetlog.js` holds about 220 waypoints at straits, capes, harbour approaches and in open water
+  (each sea area in `places.json` has one at its point), joined by about 600 great-circle lanes. A lane is kept
+  only if it is clear of land on the 1:50m coastline the map draws, so the routes stay at sea at every zoom. The
+  Suez and Panama canals and the Columbia River are lanes that cross land on purpose.
+- **Joining the lanes.** A port joins its nearest waypoint, normally its harbour approach. A sea area or `via`
+  point joins the nearest waypoint in each of six directions, out to its radius `r` (or twice the nearest
+  distance); one that sits on a waypoint joins just that. `PLACE_LINKS` in `js/fleetlog.js` overrides this
+  for a place whose nearest waypoint is across land.
+- **The route** between two places is the shortest path over the lanes, by great-circle distance
+  (`log.routeBetween(from, to)`, cached). Because lanes run between waypoints in sight of each other, routes
+  across open water come out close to the direct great circle (within 2% where that is at sea).
+- **In transit**, the position has `route` (the whole leg as `[lon, lat]` points, from the last fix's place to
+  the next one's, through any `via` points), `progress` (0 to 1 along it) and `ll` (the point at that
+  progress). `via` points are time anchors: between two anchors the ship moves at a constant speed. Points are
+  interpolated along great circles, the same curves the map draws lines with.
+
+The routing runs in the page, which has no coastline to test against, so the check is a separate tool:
+`node tools/check_routes.mjs` samples every lane, the route between every pair of places and every transit in
+the log against the coastline, and fails if any of them crosses land (ignoring a port's radius `r`, since port
+points sit on land, and ports up rivers the coastline doesn't show). Run it after adding places: a new port whose
+nearest waypoint is across land shows up there. After moving or adding waypoints, `--lanes` rebuilds the lanes,
+and `--svg F` draws routes for review.
 
 ## Scoring
 

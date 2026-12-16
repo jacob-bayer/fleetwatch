@@ -168,22 +168,31 @@ function check() {
     problems++; say(`  place ${id} (${p.kind}) is drawn on land at ${fmt(p.ll)}`);
   }
 
-  // 4. Every pair of places.
+  // 4. Every pair of places: with all canals open, and for each ship type a canal is closed to.
   const ids = Object.keys(places).sort();
-  let pairs = 0, bad = 0;
   const detours = [];
-  for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
-    const a = ids[x], b = ids[y], pts = L.routeBetween(a, b);
-    pairs++;
-    const runs = crossings(pts, a, b);
-    if (runs.length) {
-      bad++; problems++;
-      say(`  ${a} → ${b}: ` + runs.map(r => `${nameOf(r.a)}–${nameOf(r.b)} ~${r.km} km on land from ${fmt(r.first)}`).join('; '));
+  for (const type of [undefined, ...new Set(Object.values(W.canals).flatMap(c => c.closedTo))]) {
+    let pairs = 0, bad = 0;
+    for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
+      const a = ids[x], b = ids[y], pts = L.routeBetween(a, b, { type });
+      pairs++;
+      const runs = crossings(pts, a, b);
+      if (runs.length) {
+        bad++; problems++;
+        say(`  ${type ? type + ' ' : ''}${a} → ${b}: ` +
+          runs.map(r => `${nameOf(r.a)}–${nameOf(r.b)} ~${r.km} km on land from ${fmt(r.first)}`).join('; '));
+      }
+      const shut = new Set(W.lanes.filter(l => l[3] && W.canals[l[3]].closedTo.includes(type))
+        .flatMap(([i, j]) => { const u = W.waypoints[i].ll.join(), v = W.waypoints[j].ll.join(); return [u + '|' + v, v + '|' + u]; }));
+      if (pts.some((p, k) => k && shut.has(pts[k - 1].join() + '|' + p.join()))) {
+        bad++; problems++; say(`  ${type} ${a} → ${b}: goes through a canal closed to ${type}`);
+      }
+      if (type) continue;
+      const direct = [places[a].ll, places[b].ll], dk = km(...direct);
+      if (!crossings(direct, a, b, false).length) detours.push({ a, b, ratio: pathKm(pts) / dk, extra: pathKm(pts) - dk });
     }
-    const direct = [places[a].ll, places[b].ll], dk = km(...direct);
-    if (!crossings(direct, a, b, false).length) detours.push({ a, b, ratio: pathKm(pts) / dk, extra: pathKm(pts) - dk });
+    say(`routes between ${ids.length} places${type ? ` for a ${type}` : ''}: ${pairs} pairs, ${bad} cross land or a closed canal`);
   }
-  say(`routes between ${ids.length} places: ${pairs} pairs, ${bad} cross land`);
 
   // 5. Every transit in the log, as believed at each recording and now.
   const seen = new Set();
@@ -204,7 +213,8 @@ function check() {
 
   // 6. Exceptions, and how much longer routes are than a direct great circle where that one is at sea.
   say('\nExpected crossings (not counted):');
-  for (const [i, j] of W.lanes.filter(l => l[2])) say(`  lane ${W.waypoints[i].id} ~ ${W.waypoints[j].id} (canal or river)`);
+  for (const [i, j, , canal] of W.lanes.filter(l => l[2]))
+    say(`  lane ${W.waypoints[i].id} ~ ${W.waypoints[j].id} (canal or river${canal ? `; ${canal}, closed to ${W.canals[canal].closedTo.join(', ')}` : ''})`);
   for (const [id, why] of Object.entries(RIVER_PORTS)) say(`  ${id}: ${why}`);
   detours.sort((p, q) => q.ratio - p.ratio);
   const share = (lo, hi) => detours.filter(d => d.ratio >= 1 + lo && d.ratio < 1 + hi).length;
@@ -287,39 +297,53 @@ function svgDoc(w, h, body) {
 function xy(p) { return p.map(v => v.toFixed(1)); }
 function line(gp, coordinates, attrs) { return `<path d="${gp({ type: 'LineString', coordinates })}" fill="none" ${attrs}/>`; }
 
-// One world map per home port, with its routes to the main deployment areas; the last one shows the transits in
-// the log, with their via points.
+// World maps: one per home port with its routes to the main deployment areas (any ship but a carrier), the
+// transits in the log with their via points, and carriers, which can't use the Panama Canal. Last, Cape Horn at
+// 1:50m with the lanes.
 function picture() {
   const homes = ['san-diego', 'norfolk', 'yokosuka', 'bahrain', 'pearl-harbor', 'mayport', 'rota', 'bremerton'];
   const areas = ['arabian-sea', 'persian-gulf', 'red-sea', 'east-med', 'west-med', 'south-china-sea', 'philippine-sea',
     'sea-of-japan', 'caribbean', 'norwegian-sea', 'baltic', 'off-southern-africa'];
-  const colors = ['#c0392b', '#1f5fa8', '#2e8b3a', '#7d3c98', '#d35400', '#138d90', '#8c564b', '#c2185b', '#333'];
+  const colors = ['#c0392b', '#1f5fa8', '#2e8b3a', '#7d3c98', '#d35400', '#138d90', '#8c564b', '#c2185b'];
   const transits = new Map();
   for (const asOf of [...L.recordings(), null])
     for (let d = L.dayOf('2026-01-01'); d <= L.dayOf('2026-12-31'); d++)
       for (const s of Object.values(L.stateAt(L.isoOf(d), { asOf }).ships)) if (s.pos.kind === 'transit') transits.set(s.pos.route, s.pos);
-  const vias = events.filter(e => e.type === 'via');
-  const PW = 533, PH = 300, parts = [];
-  [...homes, null].forEach((h, k) => {
-    const x0 = (k % 3) * PW, y0 = Math.floor(k / 3) * PH;
-    const proj = d3.geoNaturalEarth1().rotate([-20, 0]).fitExtent([[x0 + 4, y0 + 24], [x0 + PW - 4, y0 + PH - 4]], { type: 'Sphere' });
+  const CVN = { type: 'CVN' }, solid = c => `stroke="${c}" stroke-width="1.6"`, dashed = 'stroke="#555" stroke-width="1.2" stroke-dasharray="4 3"';
+  const pair = (a, b, opts, attrs) => ({ pts: L.routeBetween(a, b, opts), attrs, ends: [a, b] });
+  const panels = [
+    ...homes.map((h, k) => ({ title: `From ${places[h].name}`, color: colors[k], home: h, routes: areas.map(a => pair(h, a, {}, solid(colors[k]))) })),
+    { title: `Transits in the log (${transits.size} routes; orange: via points)`, color: '#333',
+      routes: [...transits.values()].map(p => ({ pts: p.route, attrs: solid('#333'), ends: [p.from, p.to] })),
+      extra: events.filter(e => e.type === 'via').map(v => v.ll) },
+    { title: 'Carriers changing coasts (dashed: a destroyer)', color: '#b03a2e',
+      routes: [pair('san-diego', 'norfolk', CVN, solid('#b03a2e')), pair('bremerton', 'norfolk', CVN, solid('#b03a2e')),
+        pair('pearl-harbor', 'mayport', CVN, solid('#b03a2e')), pair('san-diego', 'norfolk', {}, dashed)] },
+    { title: 'Carriers: West Coast to the Med and Gulf', color: '#b03a2e',
+      routes: [pair('san-diego', 'east-med', CVN, solid('#b03a2e')), pair('bremerton', 'west-med', CVN, solid('#b03a2e')),
+        pair('san-diego', 'arabian-sea', CVN, solid('#b03a2e')), pair('bremerton', 'persian-gulf', CVN, solid('#b03a2e'))] },
+    { title: 'Carriers round Cape Horn (1:50m; grey: lanes)', color: '#b03a2e', box: [-84, -58.5, -48, -38],
+      routes: [pair('san-diego', 'norfolk', CVN, solid('#b03a2e'))] },
+  ];
+  const PW = 400, PH = 300, parts = [];
+  panels.forEach((P, k) => {
+    const x0 = (k % 4) * PW, y0 = Math.floor(k / 4) * PH, ext = [[x0 + 4, y0 + 24], [x0 + PW - 4, y0 + PH - 4]];
+    const proj = P.box
+      ? d3.geoMercator().fitExtent(ext, { type: 'MultiPoint', coordinates: [P.box.slice(0, 2), P.box.slice(2)] }).clipExtent([[x0, y0 + 22], [x0 + PW, y0 + PH]])
+      : d3.geoNaturalEarth1().rotate([-20, 0]).fitExtent(ext, { type: 'Sphere' });
     const gp = d3.geoPath(proj);
     const dot = (ll, r, fill) => { const [x, y] = xy(proj(ll)); return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff"/>`; };
-    parts.push(`<path d="${gp({ type: 'Sphere' })}" fill="#eef4f8" stroke="#bbb"/>`);
+    parts.push(P.box ? `<rect x="${x0}" y="${y0 + 22}" width="${PW}" height="${PH - 22}" fill="#eef4f8" stroke="#bbb"/>`
+      : `<path d="${gp({ type: 'Sphere' })}" fill="#eef4f8" stroke="#bbb"/>`);
     parts.push(`<path d="${gp(land)}" fill="#d9d4c7"/>`);
-    const routes = h ? areas.map(a => L.routeBetween(h, a)) : [...transits.keys()];
-    for (const r of routes) parts.push(line(gp, r, `stroke="${colors[k]}" stroke-width="1.5"`));
-    if (h) {
-      for (const a of areas) parts.push(dot(places[a].ll, 2.5, '#222'));
-      parts.push(dot(places[h].ll, 4.5, colors[k]));
-    } else {
-      for (const p of transits.values()) parts.push(dot(places[p.from].ll, 2.5, '#222'), dot(places[p.to].ll, 2.5, '#222'));
-      for (const v of vias) parts.push(dot(v.ll, 4, '#e67e22'));
-    }
-    const title = h ? `From ${places[h].name}` : `Transits in the log (${transits.size} routes; orange: via points)`;
-    parts.push(`<text x="${x0 + 10}" y="${y0 + 18}" font-size="15" font-weight="600" fill="${colors[k]}">${title}</text>`);
+    if (P.box) for (const [i, j] of W.lanes) parts.push(line(gp, [W.waypoints[i].ll, W.waypoints[j].ll], 'stroke="#999" stroke-width="0.8"'));
+    for (const r of P.routes) parts.push(line(gp, r.pts, r.attrs));
+    if (!P.box) for (const r of P.routes) for (const e of r.ends) parts.push(dot(places[e].ll, 2.5, '#222'));
+    for (const ll of P.extra || []) parts.push(dot(ll, 4, '#e67e22'));
+    if (P.home) parts.push(dot(places[P.home].ll, 4.5, P.color));
+    parts.push(`<text x="${x0 + 8}" y="${y0 + 17}" font-size="14" font-weight="600" fill="${P.color}">${P.title}</text>`);
   });
-  return svgDoc(3 * PW, 3 * PH, parts.join(''));
+  return svgDoc(4 * PW, 3 * PH, parts.join(''));
 }
 
 // Chokepoints and harbour approaches against the 1:50m coastline: lanes (grey; canals and rivers dashed),

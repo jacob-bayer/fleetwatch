@@ -288,5 +288,51 @@ test('a transit route is the same array from day to day', () => {
   assert.equal(L.stateAt('2026-10-02').ships['CVN-71'].pos.route, L.stateAt('2026-10-03').ships['CVN-71'].pos.route);
   const gw = L.stateAt('2026-06-01').ships['CVN-73'].pos;
   assert.equal(gw.kind, 'transit');
-  assert.equal(gw.route, L.routeBetween(gw.from, gw.to), 'no via points: the same array routeBetween gives');
+  assert.equal(gw.route, L.routeBetween(gw.from, gw.to, { type: 'CVN' }), 'no via points: the same array routeBetween gives');
+});
+
+// ---- ship types: carriers can't use the Panama Canal ----
+STRAIT.capeHorn = [[-67.27, -55.98], 150];
+
+test('routeBetween with a ship type: a carrier goes round Cape Horn, a destroyer through Panama', () => {
+  const cvn = L.routeBetween('san-diego', 'norfolk', { type: 'CVN' });
+  assert.ok(through(cvn, 'capeHorn'), 'CVN San Diego → Norfolk rounds Cape Horn');
+  assert.ok(!through(cvn, 'panama') && !through(cvn, 'suez') && !through(cvn, 'goodHope'));
+  const ddg = L.routeBetween('san-diego', 'norfolk', { type: 'DDG' });
+  assert.ok(through(ddg, 'panama') && !through(ddg, 'capeHorn'), 'DDG San Diego → Norfolk goes through Panama');
+  assert.equal(ddg, L.routeBetween('san-diego', 'norfolk'), 'two arguments: all canals open, as before');
+  assert.equal(L.routeBetween('san-diego', 'norfolk', {}), ddg);
+  assert.equal(L.routeBetween('san-diego', 'norfolk', { type: 'CVN' }), cvn, 'cached per type');
+  assert.deepEqual(L.routeBetween('norfolk', 'san-diego', { type: 'CVN' }), cvn.slice().reverse());
+  // West Coast carriers to the Mediterranean or the Middle East: no Panama either way.
+  for (const [a, b] of [['bremerton', 'norfolk'], ['bremerton', 'west-med'], ['san-diego', 'arabian-sea'], ['pearl-harbor', 'caribbean']])
+    assert.ok(!through(L.routeBetween(a, b, { type: 'CVN' }), 'panama'), `CVN ${a} → ${b}`);
+  // Where Panama isn't on the way, a carrier's route is the same as anyone's.
+  assert.deepEqual(L.routeBetween('san-diego', 'bahrain', { type: 'CVN' }), L.routeBetween('san-diego', 'bahrain'));
+});
+
+test('a strike group sails the route its carrier can take; escorts on their own may use Panama', () => {
+  // A made-up east-coast move: the TR CSG from San Diego to Norfolk, and Benfold alone the same days.
+  const rec = '2027-03-01';
+  const ev = (id, e) => ({ id: `x${id}`, rec, basis: 'reported', ...e });
+  const log = FleetLog.create({ ...data, events: [
+    ev(1, { type: 'member', ship: 'CVN-71', in: 'tr', at: '2027-01-01' }),
+    ev(2, { type: 'member', ship: 'DDG-73', in: 'tr', at: '2027-01-01' }),
+    ev(3, { type: 'fix', group: 'tr', place: 'san-diego', at: '2027-01-05' }),
+    ev(4, { type: 'fix', group: 'tr', place: 'norfolk', at: '2027-02-25' }),
+    ev(5, { type: 'fix', ship: 'DDG-65', place: 'san-diego', at: '2027-01-05' }),
+    ev(6, { type: 'fix', ship: 'DDG-65', place: 'norfolk', at: '2027-02-25' }),
+  ] });
+  const s = log.stateAt('2027-01-25');
+  const cvn = s.ships['CVN-71'].pos, ddg = s.ships['DDG-73'].pos, alone = s.ships['DDG-65'].pos;
+  assert.deepEqual([cvn.kind, ddg.kind, alone.kind], ['transit', 'transit', 'transit']);
+  assert.equal(ddg.route, cvn.route, 'the escort has the same route array as its carrier');
+  assert.equal(s.groups.tr.pos.route, cvn.route, "the group's position carries it too");
+  assert.deepEqual(ddg.ll, cvn.ll);
+  assert.ok(through(cvn.route, 'capeHorn') && !through(cvn.route, 'panama'));
+  assert.ok(through(alone.route, 'panama'), 'a destroyer sailing alone takes the canal');
+  // Membership on the day counts: with the carrier gone from the group, the escort may use Panama.
+  const split = FleetLog.create({ ...data, events: [...log.events,
+    ev(7, { type: 'member', ship: 'CVN-71', in: null, at: '2027-01-03' })] }).stateAt('2027-01-25');
+  assert.ok(through(split.ships['DDG-73'].pos.route, 'panama'));
 });

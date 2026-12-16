@@ -45,6 +45,9 @@ async function loadLog() {
   const events = lines.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
   LOG = FleetLog.create({ ships, places, groups, events });
   PLACES = LOG.places; ROSTER = LOG.ships; LGROUPS = LOG.groups; TYPE_NAMES = ships.types || {}; SOURCES = sources.sources || {};
+  // The roster carries a few names with HTML entities from the NVR ('USS O&apos;kane'): decode them for display.
+  const unent = s => (s && s.includes('&') ? s.replace(/&apos;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\b([OD])'([a-z])/g, (m, a, b) => `${a}'${b.toUpperCase()}`) : s);
+  for (const r of Object.values(ROSTER)) { r.name = unent(r.name); r.nvrName = unent(r.nvrName); }
   RECS = LOG.recordings();
   // The timeline runs from the earliest fix to today; it opens on the day of the latest recording.
   const fixDays = events.filter(e => e.type === 'fix' && e.basis !== 'forecast').map(e => LOG.lo(e.at));
@@ -1035,7 +1038,7 @@ function shipView(h) {
 function rosterView(h) {
   const r = ROSTER[h] || {}, ms = V.st.ships[h], g = ms.group && V.groups[ms.group], back = ctxLabel(), wh = shipWhere(h);
   const home = ms.home ? pname(ms.home) : r.homeport ? titleCase(r.homeport) : null;
-  const nvr = r.nvr ? [{ t: `Naval Vessel Register — ${titleCase(r.nvrName || r.name)} (record updated ${dmy(r.nvr.updated)})`, u: `https://www.nvr.navy.mil/nvr/getHull.htm?shipId=${r.nvr.id}` }] : [];
+  const nvr = r.nvr ? [{ t: `Naval Vessel Register — ${r.name || h} (record updated ${dmy(r.nvr.updated)})`, u: `https://www.nvr.navy.mil/nvr/getHull.htm?shipId=${r.nvr.id}` }] : [];
   return `
   <div class="ihead">
     ${back ? backBtn(back) : ''}

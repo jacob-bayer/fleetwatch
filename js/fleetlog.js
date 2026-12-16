@@ -19,6 +19,338 @@
   // A date-only "as of" includes everything recorded that day.
   const recKey = r => (DATE.test(r) ? r + 'T99' : r);
 
+  // ---- points on the sphere, as unit vectors; arcs in radians ----
+  const RAD = Math.PI / 180, EARTH_KM = 6371;
+  const vec = ([lon, lat]) => {
+    const c = Math.cos(lat * RAD);
+    return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)];
+  };
+  const toLL = ([x, y, z]) => [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
+  const arc = (a, b) => Math.atan2(Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]),
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+  // The point a fraction t of the way from a to b along the great circle; w = arc(a, b).
+  function slerp(a, b, w, t) {
+    if (w < 1e-12) return a;
+    const s = Math.sin(w), p = Math.sin((1 - t) * w) / s, q = Math.sin(t * w) / s;
+    return [p * a[0] + q * b[0], p * a[1] + q * b[1], p * a[2] + q * b[2]];
+  }
+  // Initial compass bearing from a to b, 0–360°.
+  function bearing(a, b) {
+    const p1 = a[1] * RAD, p2 = b[1] * RAD, dl = (b[0] - a[0]) * RAD;
+    const th = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl));
+    return (th / RAD + 360) % 360;
+  }
+
+  // ---- sea lanes: transits are drawn along these, never straight across land ----
+  // Waypoints at straits, capes, harbour approaches and in open water, joined by great-circle lanes that
+  // tools/check_routes.mjs has checked against the 1:50m coastline the map draws. A waypoint named after a sea
+  // area in places.json sits at that area's point. One waypoint per line: id, lon, lat, then lanes to other
+  // waypoints (each lane is listed once, at either end; ~ marks a canal or river, which crosses land on the map).
+  // After moving or adding waypoints, rebuild the lanes with `node tools/check_routes.mjs --lanes`, then check.
+  const WAYPOINTS = `
+  # North America, Pacific coast
+  point-loma          -117.32   32.6  socal
+  socal                  -119   32.3  sb-channel conception
+  san-pedro           -118.35   33.6  point-loma ne-pacific
+  sb-channel           -119.3  34.08  san-pedro conception
+  conception             -121   34.2  point-loma ne-pacific
+  big-sur              -122.4   35.8  conception ne-pacific
+  farallones           -123.3   37.4  big-sur ne-pacific
+  mendocino              -125   40.3  farallones ne-pacific np-east
+  cape-blanco            -125   42.8  mendocino ne-pacific np-east
+  columbia-bar         -124.2  46.25  cape-blanco pac-northwest np-east
+  astoria              -123.8  46.22  columbia-bar
+  longview            -122.92   46.1  ~astoria
+  st-helens           -122.79  45.85  ~longview
+  pac-northwest        -125.5   47.5  cape-blanco cape-flattery np-east kaiwi-channel
+  cape-flattery        -124.8   48.5  cape-blanco np-east np-central
+  port-angeles         -123.3  48.25  cape-flattery
+  admiralty-inlet      -122.7  48.12  port-angeles
+  hood-canal          -122.62   47.9  admiralty-inlet
+  bangor-reach        -122.73  47.77  hood-canal
+  point-no-point       -122.5  47.92  admiralty-inlet
+  possession-sound    -122.35  47.97  possession-point
+  possession-point    -122.37  47.93  edmonds
+  edmonds             -122.43  47.84  point-no-point elliott-bay
+  elliott-bay         -122.42  47.62  point-no-point rich-passage
+  rich-passage         -122.5  47.57  edmonds
+  # North Pacific
+  ne-pacific             -135     30  socal pac-northwest np-east np-central
+  np-east                -140     42  big-sur farallones np-central baja oahu-north
+  np-central             -160     44  cape-blanco columbia-bar pac-northwest np-west oahu-north
+  np-west                 170     46  cape-blanco pac-northwest cape-flattery tutuila-east central-pacific
+  # Mexico, Central America, Panama
+  baja                 -115.6   27.3  point-loma socal ne-pacific tutuila-east
+  cabo-san-lucas         -110   22.5  ne-pacific baja kaiwi-channel oahu-north
+  corrientes             -106   19.8  cabo-san-lucas tutuila-east
+  acapulco               -100     16  corrientes tutuila-east
+  tehuantepec             -95   15.3  acapulco nicoya
+  nicoya                -86.5    9.5  acapulco
+  burica                  -83    7.5  nicoya
+  coiba                 -81.7   6.95  burica punta-mala
+  punta-mala              -80      7  burica
+  balboa                -79.5    8.8  punta-mala
+  colon                -79.92   9.45  ~balboa
+  # Hawaii, central Pacific
+  mamala-bay          -157.97  21.22  hawaii kaiwi-channel kauai-west
+  hawaii               -158.5   20.5  np-central baja kaiwi-channel tutuila-east
+  kaiwi-channel       -157.55  21.25  mendocino cape-blanco columbia-bar ne-pacific oahu-north
+  kauai-west           -160.3   21.6  np-east np-central hawaii tutuila-east central-pacific
+  oahu-north             -158   22.4  farallones mendocino cape-blanco ne-pacific central-pacific
+  tutuila             -170.68 -14.36  tutuila-east
+  tutuila-east        -170.45 -14.25  socal san-pedro ne-pacific cabo-san-lucas central-pacific
+  central-pacific        -170     30  big-sur farallones ne-pacific np-east np-central wake
+  wake                    165     18  np-central np-west kauai-west oahu-north tutuila-east iwo-to
+  # Marianas, Japan, Korea, Taiwan
+  apra                 144.55  13.45  np-central np-west iwo-to
+  iwo-to                141.2   24.6  np-central np-west kauai-west oahu-north tutuila-east central-pacific
+  tokyo-bay            139.75  35.32  uraga
+  uraga                139.77   35.2  sagami japan-pacific
+  sagami               139.75     35  nojima
+  nojima                  140  34.75  wake iwo-to inubo japan-pacific
+  inubo                 141.3   35.6  np-west central-pacific wake iwo-to
+  tsugaru-east          141.6  41.45  np-west central-pacific wake
+  tsugaru-west          139.8  41.35  tsushima
+  kii                   135.7   33.2  wake iwo-to nojima japan-pacific phil-sea-north
+  ashizuri                133  32.45  iwo-to kii japan-pacific
+  osumi                 130.6  30.75  ashizuri east-china-sea philippine-sea
+  japan-pacific           134     30  central-pacific wake apra iwo-to philippine-sea
+  off-sasebo            129.6  33.05  goto-nada
+  goto-nada            129.35  32.85  korea-strait east-china-sea
+  tsushima              129.5  33.95  off-sasebo sea-of-japan-s east-china-sea
+  korea-strait          128.9   34.5  sea-of-japan-s east-china-sea miyako-strait philippine-sea
+  sea-of-japan-s          132   37.5  tsugaru-west sea-of-japan
+  sea-of-japan            134     40  tsugaru-west
+  east-china-sea          126     29  apra japan-pacific miyako-strait
+  miyako-strait         126.5   25.3  osumi goto-nada luzon-strait philippine-sea phil-sea-north
+  east-of-taiwan        122.6   23.5  sagami osumi east-china-sea philippine-sea phil-sea-north
+  taiwan-strait         119.6   24.4  korea-strait east-china-sea
+  luzon-strait          120.9   20.9  apra japan-pacific east-of-taiwan philippine-sea phil-sea-north
+  philippine-sea          133     21  tutuila-east wake apra iwo-to phil-sea-north
+  phil-sea-north          135     25  np-west apra iwo-to nojima japan-pacific
+  # South China Sea, Southeast Asia
+  hainan-south            110   17.5  taiwan-strait luzon-strait cape-varella
+  off-da-nang           108.4   16.2  hainan-south south-china-sea
+  cape-varella            110   12.5  taiwan-strait luzon-strait south-china-sea
+  south-china-sea         114     13  taiwan-strait luzon-strait hainan-south
+  con-son               106.5    7.5  cape-varella south-china-sea
+  tioman                  105      3  south-china-sea con-son
+  horsburgh            104.45    1.3  tioman
+  singapore-strait        104   1.24  horsburgh
+  singapore-west       103.55   1.15  singapore-strait
+  malacca-south         102.8    1.6  singapore-west
+  malacca               100.7    3.2  malacca-south
+  malacca-north          99.3    4.5  malacca off-phuket
+  malacca-entrance       97.8    5.8  malacca-north off-phuket
+  off-phuket            98.15   7.85  malacca andaman-sea
+  andaman-sea            96.5     10  malacca-entrance great-channel
+  great-channel          94.6    6.3  malacca-entrance off-phuket sri-lanka-east
+  # Indian Ocean
+  bay-of-bengal            88     14  malacca-entrance off-phuket sri-lanka-east
+  sri-lanka-east         82.5    7.5  off-phuket andaman-sea
+  dondra                 80.6    5.4  andaman-sea great-channel chagos
+  eight-degree             73    7.6  dondra nine-degree chagos
+  nine-degree              73    9.2  dondra io-west
+  indian-ocean             70      2  dondra eight-degree chagos
+  chagos                 72.4     -7  great-channel sri-lanka-east io-west ras-hafun
+  io-west                  60     -5  great-channel eight-degree indian-ocean ras-hafun
+  madagascar-south       45.5    -27  indian-ocean chagos io-west
+  mozambique-channel       41    -17  nine-degree indian-ocean masirah
+  ras-hafun              52.3     10  eight-degree nine-degree indian-ocean arabian-sea
+  # Arabian Sea, Gulf of Aden, Red Sea, Suez
+  arabian-sea              64     17  eight-degree nine-degree indian-ocean io-west socotra
+  ras-al-hadd            60.2   22.8  arabian-sea masirah
+  masirah                59.6   20.3  indian-ocean io-west arabian-sea socotra
+  socotra                53.8   13.4  eight-degree nine-degree indian-ocean chagos
+  guardafui              51.4   12.9  indian-ocean ras-hafun masirah socotra
+  gulf-of-aden             48   12.5  guardafui
+  off-aden               44.8   12.3  gulf-of-aden
+  bab-el-mandeb          43.3   12.6  off-aden
+  red-sea-s              42.2   14.2  bab-el-mandeb
+  red-sea                  38     20  red-sea-s
+  red-sea-n              35.6   25.6  red-sea
+  gubal                 33.85   27.7  red-sea-n
+  gulf-of-suez          33.15   28.5  gubal
+  suez                  32.55   29.8  gulf-of-suez
+  bitter-lakes          32.38  30.35  ~suez
+  port-said             32.33  31.45  ~bitter-lakes
+  # Persian Gulf, Gulf of Oman
+  off-bahrain           50.75  26.35  persian-gulf
+  persian-gulf           51.5     27  gulf-central
+  gulf-central           52.8   26.6  off-bahrain
+  gulf-east                55   26.1  gulf-central
+  hormuz                56.45   26.6  gulf-east
+  hormuz-east            56.9   25.9  hormuz gulf-of-oman
+  gulf-of-oman           58.5   24.5  ras-al-hadd
+  # Mediterranean
+  cyprus-south             33   34.2  port-said east-med
+  east-med                 29     34  port-said kasos-strait
+  kasos-strait           26.6  35.25  cyprus-south
+  crete-south              25   34.6  port-said east-med
+  off-souda             24.35  35.52  crete-north
+  crete-north            24.8   35.8  kasos-strait
+  crete-west             23.4   35.7  crete-north ionian
+  aegean                 25.3     38  east-med
+  ionian                 18.5     37  crete-south malta
+  otranto               18.95   40.1  ionian
+  adriatic               15.5     43  otranto
+  messina-n             15.68   38.3  messina
+  messina                15.6  38.18  messina-s
+  messina-s             15.52  37.98  ionian
+  malta                  14.5   36.4  crete-south crete-west
+  sicily-channel         11.6  37.35  malta tyrrhenian
+  tyrrhenian             12.5     40  messina-n sardinia-south
+  off-gaeta              13.6  41.12  tyrrhenian sardinia-south
+  sardinia-south          8.8   38.5  messina-n sicily-channel
+  west-med                  5   38.5  sicily-channel sardinia-south
+  cartagena                -1   36.6  west-med
+  alboran                -3.8     36  cartagena
+  gibraltar              -5.5  35.96  alboran
+  gibraltar-w            -6.1  35.95  gibraltar
+  off-rota              -6.45  36.55  gibraltar-w st-vincent
+  # Europe, Atlantic side
+  st-vincent             -9.4   36.8  gibraltar-w
+  finisterre              -10   43.2  st-vincent north-atlantic
+  ushant                 -5.6   48.7  finisterre north-atlantic eastern-atlantic
+  channel                -1.5   50.2  ushant
+  dover                  1.45  50.98  channel
+  north-sea-s               3   52.8  dover north-sea
+  north-sea                 3     56  dover fair-isle
+  shetland-north          1.5     61  north-sea newfoundland
+  fair-isle              -2.3   59.6  north-sea-s norwegian-sea
+  hebrides               -8.5     58  fair-isle ireland-west faroes
+  ireland-west          -11.5   52.5  finisterre faroes north-atlantic azores-north
+  skagerrak               9.5     58  north-sea-s north-sea
+  skagen                 10.8  57.85  north-sea skagerrak
+  kattegat               11.6     57  skagen
+  great-belt-n          10.85  55.85  kattegat
+  great-belt            10.97   55.4  great-belt-n
+  langeland             10.97  54.75  great-belt
+  fehmarn                11.3   54.6  langeland
+  arkona                 13.4  54.85  fehmarn
+  bornholm-south           15   54.7  arkona
+  baltic                   18     57  bornholm-south
+  norwegian-sea             3     67  shetland-north hebrides faroes
+  faroes                  -10     63  shetland-north fair-isle north-atlantic azores-north
+  # North Atlantic
+  north-atlantic          -35     50  st-vincent hebrides eastern-atlantic azores-north
+  eastern-atlantic        -20     38  st-vincent finisterre ireland-west azores-north canaries
+  azores-north            -28   40.6  finisterre ushant hebrides azores-south
+  azores-south            -27   36.3  ushant ireland-west eastern-atlantic newfoundland canaries
+  newfoundland            -50     45  finisterre faroes north-atlantic azores-north anegada
+  nova-scotia             -63   42.5  azores-south newfoundland western-atlantic mona anegada
+  cape-cod                -69     41  nova-scotia bermuda western-atlantic vacapes canaries equatorial-atl
+  bermuda               -64.8   31.8  ushant azores-north azores-south newfoundland mona equatorial-atl
+  western-atlantic        -70     34  azores-north azores-south newfoundland bermuda mona anegada
+  # North America, Atlantic coast
+  off-portsmouth-nh    -70.62     43  nova-scotia cape-cod
+  block-island          -71.8  41.15  cape-cod bermuda western-atlantic vacapes
+  the-race             -72.05  41.24  nova-scotia block-island
+  ambrose               -73.5   40.2  cape-cod bermuda western-atlantic delaware vacapes
+  delaware              -74.6   38.7  cape-cod bermuda western-atlantic vacapes cape-verde
+  vacapes               -74.3   36.8  azores-north azores-south nova-scotia western-atlantic cape-henry anegada
+  hampton-roads        -76.33  36.98  thimble-shoal
+  thimble-shoal         -76.1     37  cape-henry
+  cape-henry           -75.95     37  cape-cod western-atlantic block-island delaware hatteras
+  hatteras                -75   34.9  azores-north nova-scotia western-atlantic delaware vacapes mona canaries
+  cape-fear             -77.8   33.5  bermuda western-atlantic hatteras canaveral bahamas-east anegada
+  charleston            -79.5   32.5  bermuda western-atlantic cape-fear canaveral bahamas-east anegada
+  cumberland-sound     -81.48  30.75  st-marys st-johns
+  st-marys             -81.25   30.7  bermuda western-atlantic charleston
+  st-johns             -81.25   30.4  charleston st-marys canaveral bahamas-east
+  canaveral             -80.2   28.4  bermuda western-atlantic hatteras palm-beach anegada equatorial-atl
+  palm-beach           -79.75   26.3  western-atlantic hatteras cape-fear
+  miami                -79.95     25  palm-beach florida-straits canaries
+  florida-straits         -81  24.25  nova-scotia yucatan
+  yucatan               -85.9   21.8  colon gulf-of-mexico
+  gulf-of-mexico        -89.5   26.5  florida-straits off-pascagoula
+  off-pascagoula        -88.5     30  florida-straits yucatan
+  # Caribbean
+  bahamas-east          -73.8   24.5  bermuda western-atlantic block-island hatteras windward mona anegada
+  windward             -73.85  19.95  colon azores-north azores-south bermuda canaries
+  off-guantanamo       -75.15   19.8  colon windward
+  jamaica-south           -77   17.2  colon yucatan windward
+  caribbean               -75     15  colon off-guantanamo jamaica-south mona anegada equatorial-atl
+  mona                    -68  18.45  ireland-west azores-north azores-south newfoundland vacapes canaries
+  anegada               -63.9   18.3  colon ushant north-atlantic azores-south bermuda hatteras canaries
+  # South Atlantic, Africa
+  canaries                -19     28  st-vincent finisterre ireland-west north-atlantic bermuda vacapes bahamas-east
+  cape-verde            -19.5   14.5  azores-south newfoundland nova-scotia cape-cod bermuda bahamas-east canaries equatorial-atl
+  equatorial-atl          -30      5  north-atlantic eastern-atlantic azores-south newfoundland nova-scotia bahamas-east canaries
+  brazil-bulge          -33.8   -6.5  off-rota newfoundland nova-scotia bermuda anegada cape-verde equatorial-atl
+  south-atlantic          -15    -15  cape-verde equatorial-atl brazil-bulge
+  namibia                  13    -25  cape-verde equatorial-atl south-atlantic
+  good-hope              18.3  -34.9  south-atlantic namibia off-southern-africa
+  agulhas                  20  -35.4  madagascar-south good-hope off-southern-africa
+  off-southern-africa      18    -37  south-atlantic namibia
+`;
+  // Places whose nearest waypoint is not the way out to sea (the check finds them): the waypoints they join
+  // instead, e.g. 'some-port': 'its-approach'. None needed so far.
+  const PLACE_LINKS = {};
+
+  let SEA = null;
+  function sea() {
+    if (SEA) return SEA;
+    const ids = [], ll = [], v = [], adj = [], lanes = [], at = {};
+    const rows = WAYPOINTS.split('\n').map(l => l.trim()).filter(l => l && l[0] !== '#').map(l => l.split(/\s+/));
+    for (const [id, lon, lat] of rows) {
+      at[id] = ids.length;
+      ids.push(id); ll.push(Object.freeze([+lon, +lat])); v.push(vec([+lon, +lat])); adj.push([]);
+    }
+    for (const [id, , , ...to] of rows)
+      for (const t of to) {
+        const i = at[id], j = at[t.replace('~', '')];
+        if (j === undefined) throw new Error(`fleetlog: lane from ${id} to unknown waypoint ${t}`);
+        const w = arc(v[i], v[j]);
+        adj[i].push(j, w); adj[j].push(i, w);
+        lanes.push([i, j, t[0] === '~']);
+      }
+    for (const [p, to] of Object.entries(PLACE_LINKS))
+      for (const t of to.split(' ')) if (!(t in at)) throw new Error(`fleetlog: ${p} links to unknown waypoint ${t}`);
+    return (SEA = { ids, ll, v, adj, lanes, at });
+  }
+
+  // Shortest path through the lanes from any of `src` to any of `dst` ([waypoint, arc to it] pairs).
+  // Plain O(n²) Dijkstra: a few hundred waypoints, and every route is cached.
+  function shortest(src, dst) {
+    const S = sea(), n = S.ids.length;
+    const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+    const goal = new Float64Array(n).fill(Infinity);
+    for (const [i, w] of src) dist[i] = Math.min(dist[i], w);
+    for (const [i, w] of dst) goal[i] = Math.min(goal[i], w);
+    let best = Infinity, end = -1;
+    for (;;) {
+      let u = -1, du = Infinity;
+      for (let k = 0; k < n; k++) if (!done[k] && dist[k] < du) { du = dist[k]; u = k; }
+      if (u < 0 || du >= best) break;
+      done[u] = 1;
+      if (du + goal[u] < best) { best = du + goal[u]; end = u; }
+      const a = S.adj[u];
+      for (let k = 0; k < a.length; k += 2)
+        if (du + a[k + 1] < dist[a[k]]) { dist[a[k]] = du + a[k + 1]; prev[a[k]] = u; }
+    }
+    const path = [];
+    for (let u = end; u >= 0; u = prev[u]) path.push(u);
+    return end < 0 ? null : path.reverse();
+  }
+
+  // The waypoints a place or via point joins, as [waypoint, arc] pairs. A port joins its nearest waypoint (the
+  // harbour approach). Open water joins the nearest waypoint in each of six directions, out to its radius `r` or
+  // twice the nearest distance, whichever is further; a point on a waypoint joins just that one.
+  function linksFor(ll, kind, rKm, named) {
+    const S = sea(), p = vec(ll);
+    if (named) return named.split(' ').map(id => [S.at[id], arc(p, S.v[S.at[id]])]);
+    const d = S.v.map((q, i) => [i, arc(p, q)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    if (kind === 'port' || d[0][1] * EARTH_KM < 1) return [d[0]];
+    const reach = Math.max((rKm || 0) / EARTH_KM, 2 * d[0][1]), best = [];
+    for (const [i, w] of d) {
+      if (w > reach) break;
+      const s = Math.floor(bearing(ll, S.ll[i]) / 60);
+      if (!best[s]) best[s] = [i, w];
+    }
+    return best.filter(Boolean);
+  }
+
   function create(data) {
     const ships = data.ships.ships || data.ships;
     const places = data.places.places || data.places;
@@ -85,14 +417,68 @@
         .sort((a, b) => a.t0 - b.t0 || a.t1 - b.t1);
     }
 
-    function lerpLL(a, b, k) {
-      let lon2 = b[0];
-      if (lon2 - a[0] > 180) lon2 -= 360; else if (a[0] - lon2 > 180) lon2 += 360;
-      let lon = a[0] + (lon2 - a[0]) * k;
-      if (lon > 180) lon -= 360; else if (lon < -180) lon += 360;
-      return [lon, a[1] + (b[1] - a[1]) * k];
-    }
     const llOf = f => (f.type === 'via' ? f.ll : places[f.place].ll);
+
+    // ---- routes by sea, cached: a leg joins two ends (places or via points); a track chains legs ----
+    const ends = new Map(), legs = new Map(), tracks = new Map();
+    function endOf(f) {
+      const key = f.type === 'via' ? '@' + f.id : f.place;
+      let e = ends.get(key);
+      if (!e) {
+        const p = f.type === 'via' ? { ll: f.ll, kind: 'via' } : places[f.place];
+        e = { key, ll: Object.freeze([p.ll[0], p.ll[1]]), links: linksFor(p.ll, p.kind, p.r, f.type === 'via' ? null : PLACE_LINKS[f.place]) };
+        ends.set(key, e);
+      }
+      return e;
+    }
+    // Points from a to b; the same leg backwards is the same points reversed.
+    function leg(a, b) {
+      const key = a.key + '>' + b.key;
+      let r = legs.get(key);
+      if (r) return r;
+      if (a === b) r = [a.ll];
+      else if (a.key > b.key) r = leg(b, a).slice().reverse();
+      else {
+        const S = sea(), path = shortest(a.links, b.links) || [];
+        r = [a.ll];
+        for (const p of path.map(i => S.ll[i]).concat([b.ll]))
+          if (arc(vec(r[r.length - 1]), vec(p)) > 1e-7) r.push(p);
+        if (r.length === 1) r.push(b.ll);
+      }
+      legs.set(key, Object.freeze(r));
+      return r;
+    }
+    // A leg per pair of anchors, chained; the cumulative arc to each point, and to each anchor.
+    function track(anchors) {
+      const key = anchors.map(e => e.key).join('>');
+      let t = tracks.get(key);
+      if (t) return t;
+      let pts = leg(anchors[0], anchors[1]);
+      const at = [0, pts.length - 1];
+      if (anchors.length > 2) {
+        pts = pts.slice();
+        for (let i = 2; i < anchors.length; i++) { pts.push(...leg(anchors[i - 1], anchors[i]).slice(1)); at.push(pts.length - 1); }
+        Object.freeze(pts);
+      }
+      const v = pts.map(vec), cum = [0];
+      for (let i = 1; i < v.length; i++) cum.push(cum[i - 1] + arc(v[i - 1], v[i]));
+      t = { pts, v, cum, at: at.map(i => cum[i]) };
+      tracks.set(key, t);
+      return t;
+    }
+    // The point an arc s along a track.
+    function along(t, s) {
+      const { v, cum } = t;
+      let a = 0, b = cum.length - 1;
+      if (!b) return t.pts[0].slice();
+      while (b - a > 1) { const m = (a + b) >> 1; if (cum[m] <= s) a = m; else b = m; }
+      const w = cum[b] - cum[a];
+      return toLL(slerp(v[a], v[b], w, w ? Math.min(1, Math.max(0, (s - cum[a]) / w)) : 0));
+    }
+    function routeBetween(from, to) {
+      if (!places[from] || !places[to]) return null;
+      return leg(endOf({ place: from }), endOf({ place: to }));
+    }
 
     function positionAt(ix, hull, D, status, home) {
       const all = fixesFor(ix, hull);
@@ -105,14 +491,17 @@
       if (prev && next) {
         if (prev.f.place === next.f.place && prev.f.activity !== 'departed')
           return { kind: 'at', place: prev.f.place, ll: llOf(prev.f), inferred: true, ev: [prev.f, next.f] };
-        // In transit: draw it along prev → via points → next, in proportion to time.
+        // In transit: along the sea route prev → via points → next. Via points are time anchors; between two
+        // anchors the ship moves at a constant speed.
         const pts = [prev].concat(all.filter(x => x.f.type === 'via' && x.t0 > prev.t1 && x.t0 < next.t0), [next]);
         const T = [prev.t1].concat(pts.slice(1, -1).map(x => x.t0), [next.t0]);
         let i = 0;
         while (i < T.length - 2 && D > T[i + 1]) i++;
-        const k = (D - T[i]) / ((T[i + 1] - T[i]) || 1);
-        return { kind: 'transit', from: prev.f.place, to: next.f.place, ll: lerpLL(llOf(pts[i].f), llOf(pts[i + 1].f), k),
-          ev: [prev.f, next.f] };
+        const k = Math.min(1, Math.max(0, (D - T[i]) / ((T[i + 1] - T[i]) || 1)));
+        const t = track(pts.map(x => endOf(x.f))), total = t.cum[t.cum.length - 1];
+        const s = t.at[i] + k * (t.at[i + 1] - t.at[i]);
+        return { kind: 'transit', from: prev.f.place, to: next.f.place, ll: along(t, s), route: t.pts,
+          progress: total ? s / total : (D - T[0]) / ((T[T.length - 1] - T[0]) || 1), ev: [prev.f, next.f] };
       }
       if (prev) return { kind: 'stale', place: prev.f.place, ll: llOf(prev.f), age: Math.round(D - prev.t1),
         departed: prev.f.activity === 'departed', ev: [prev.f] };
@@ -187,10 +576,16 @@
       return errs;
     }
 
-    return { beliefs, stateAt, forecasts, recordings, validate, places, ships, groups, events, dayOf, isoOf, mid, lo, hi };
+    return { beliefs, stateAt, forecasts, recordings, validate, routeBetween, places, ships, groups, events, dayOf, isoOf, mid, lo, hi };
   }
 
-  const api = { create, dayOf, isoOf, STATUSES };
+  // The lane graph, for tools/check_routes.mjs: waypoints, lanes [i, j, inland], and place overrides.
+  function lanes() {
+    const S = sea();
+    return { waypoints: S.ids.map((id, i) => ({ id, ll: S.ll[i] })), lanes: S.lanes, placeLinks: PLACE_LINKS };
+  }
+
+  const api = { create, dayOf, isoOf, STATUSES, lanes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FleetLog = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,12 +21,12 @@
     </div>
     <div class="stats" id="stats"></div>
     <div class="spacer"></div>
-    <div class="snap" title="Positions are approximate and lag real time. Each group shows its own as-of date."><i></i><span class="lng">Positions as of&nbsp;</span><span id="snapdate"></span></div>
+    <div class="snap" title="The map's date. Positions are approximate and lag real time; each group shows when it was last reported."><i></i><span class="lng">Positions as of&nbsp;</span><span id="snapdate"></span></div>
     <div class="seg" id="center"><button data-c="150" class="on" title="Pacific-centered">Pacific</button><button data-c="10" title="Atlantic-centered">Atlantic</button></div>
     <div class="toggles">
       <button class="tg on" data-l="tracks"><i></i>Tracks</button>
       <button class="tg on" data-l="fleets" title="Numbered fleet areas"><i></i>Fleets</button>
-      <button class="tg on" data-l="home" title="Carriers in port or maintenance"><i></i>In port</button>
+      <button class="tg on" data-l="home" title="Ships in port: one marker per port, with its count"><i></i>In port</button>
     </div>
   </header>
   <main>
@@ -56,7 +56,7 @@
     <section id="mapwrap">
       <svg id="map"></svg>
       <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zfit" title="Reset view">⤢</button></div>
-      <div class="mapnote"><span class="asof" id="mapasof"></span>Approximate open-source positions · not for navigation<br>Escort rings are schematic, not true formation</div>
+      <div class="mapnote"><button class="unk" id="unk" hidden></button><span class="asof" id="mapasof"></span>Approximate open-source positions · not for navigation<br>Escort rings are schematic, not true formation</div>
       <div id="tip"></div>
       <div id="insp"></div>
     </section>
@@ -65,13 +65,15 @@
 <div id="pop"></div>
 
 
-<!-- Data: plain scripts, each defining global constants (see README). -->
+<!-- Data: plain scripts, each defining global constants (see README). Positions come from the fleet log in
+     data/log/, which js/app.js fetches and js/fleetlog.js resolves; data/fleet.js holds the ship profiles. -->
 <script src="data/fleet.js"></script>
 <script src="data/airwings.js"></script>
 <!-- Leadership hidden for now (see CLAUDE.md): data/leaders_flag.js and data/leaders_co.js are not loaded. -->
 <script src="data/photos.js"></script>
 <!-- data/geo/land-50m.js (the detailed coastline) is loaded by js/app.js when the map is first zoomed in. -->
 <script src="data/geo/countries-110m.js"></script>
+<script src="js/fleetlog.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

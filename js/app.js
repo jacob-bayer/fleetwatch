@@ -1,22 +1,260 @@
-/* Fleetwatch app: map, clustering, inspector, ribbons, popovers and hash routing.
-   Reads the data globals defined by the scripts in data/ (see README). */
+/* Fleetwatch app: map, timeline, clustering, inspector, ribbons, popovers and hash routing.
+   Where ships are comes from the fleet log in data/log/, resolved for the map's date by js/fleetlog.js (rules in
+   docs/data-model.md). Ship profiles, honors and air wings come from the globals in data/*.js (see README). */
 (function(){
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KCOL = { CSG: 'var(--csg)', ARG: 'var(--arg)', CVN: 'var(--cvn)' };
-const KHEX = { CSG: '#4cc9f0', ARG: '#f7b267', CVN: '#9fb0c3' };
-const GBY = Object.fromEntries(GROUPS.map(g => [g.id, g]));
-const shipGroup = {}; GROUPS.forEach(g => g.ships.forEach(([h]) => { if (!shipGroup[h]) shipGroup[h] = g.id; }));
-const SNAPD = new Date(SNAPSHOT.date + 'T12:00:00Z');
-const daysOld = d => Math.round((SNAPD - new Date(d + 'T12:00:00Z')) / 864e5);
-const isPort = g => g.status === 'inport' || g.status === 'maint';
-const STATUS_LBL = { deployed: 'Deployed', underway: 'Underway · training', inport: 'In port', maint: 'Maintenance' };
+// Marker colors: strike groups, amphibious groups and carriers as before; SHIP for any other ship on its own.
+const KHEX = { CSG: '#4cc9f0', ARG: '#f7b267', CVN: '#9fb0c3', SHIP: '#8193a7' };
+const STATUS_LBL = { deployed: 'Deployed', underway: 'Underway', inport: 'In port', maint: 'Maintenance', inactive: 'Inactive' };
+const SVGNS = 'http://www.w3.org/2000/svg';
+const PHONE = matchMedia('(max-width:820px)');
 
-const state = { center: 150, layers: { tracks: true, fleets: true, home: true }, filter: 'all', q: '', sel: null, ship: null, person: null, k: 1 };
+// sel: what the inspector is about: 'g:<group id>', 'p:<port id>', 's:<hull>' (a ship on its own), 'u' (ships with no
+// known position). ship: the hull open in the inspector, inside sel. portSet: ports that shared the clicked marker.
+const state = { center: 150, layers: { tracks: true, fleets: true, home: true }, filter: 'all', q: '', sel: null, ship: null, person: null, portSet: null, k: 1, date: null, asOf: null };
 try { const s = JSON.parse(localStorage.getItem('fw-prefs') || '{}'); if (s.center) state.center = s.center; if (s.layers) Object.assign(state.layers, s.layers); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem('fw-prefs', JSON.stringify({ center: state.center, layers: state.layers })); } catch (e) {} };
+// Set an attribute only when it changes, for code that runs on every frame of a gesture or a slider drag.
+const setA = (el, n, v) => { if (el.getAttribute(n) !== v) el.setAttribute(n, v); };
 
+/* ---------------- the fleet log ---------------- */
+let LOG = null, PLACES = {}, ROSTER = {}, LGROUPS = {}, TYPE_NAMES = {}, SOURCES = {}, RECS = [], DMIN = '', DMAX = '', DDEF = '';
+let V = null; // the fleet on state.date as believed on state.asOf (buildView)
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dm = s => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]}`;
+const dmy = s => `${dm(s)} ${s.slice(0, 4)}`;
+const recLabel = r => (r.length > 10 ? `${dmy(r.slice(0, 10))}, ${r.slice(11, 16)}` : dmy(r));
+const pad2 = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const clampDate = d => (d < DMIN ? DMIN : d > DMAX ? DMAX : d);
+const ago = n => (n <= 0 ? 'the same day' : n === 1 ? '1 day ago' : `${n} days ago`);
+const spanLabel = (a, b) => (!b || a === b ? dm(a) : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8, 10)}–${dm(b)}` : `${dm(a)} – ${dm(b)}`);
+const first = at => (Array.isArray(at) ? at[0] : at), last = at => (Array.isArray(at) ? at[1] : at);
+// When an event was true: a day, a window, or a stay until `until`.
+const whenLabel = e => spanLabel(first(e.at), e.until ? last(e.until) : Array.isArray(e.at) ? e.at[1] : null);
+const tEnd = e => LOG.mid(e.until || e.at);
+
+async function loadLog() {
+  const get = f => fetch('data/log/' + f).then(r => {
+    if (!r.ok) throw new Error(`data/log/${f}: HTTP ${r.status}`);
+    return f.endsWith('.jsonl') ? r.text() : r.json();
+  });
+  const [ships, places, groups, sources, lines] = await Promise.all(['ships.json', 'places.json', 'groups.json', 'sources.json', 'events.jsonl'].map(get));
+  const events = lines.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
+  LOG = FleetLog.create({ ships, places, groups, events });
+  PLACES = LOG.places; ROSTER = LOG.ships; LGROUPS = LOG.groups; TYPE_NAMES = ships.types || {}; SOURCES = sources.sources || {};
+  RECS = LOG.recordings();
+  // The timeline runs from the earliest fix to today; it opens on the day of the latest recording.
+  const fixDays = events.filter(e => e.type === 'fix' && e.basis !== 'forecast').map(e => LOG.lo(e.at));
+  DMAX = todayISO();
+  DMIN = fixDays.length ? LOG.isoOf(Math.min(...fixDays)) : DMAX;
+  if (DMIN > DMAX) DMAX = DMIN;
+  DDEF = clampDate(RECS.length ? RECS[RECS.length - 1].slice(0, 10) : DMAX);
+}
+
+// Our own index of the events believed as of state.asOf, for tracks, notes and sources. Positions come from stateAt.
+const belCache = new Map();
+function believed() {
+  const key = state.asOf || '';
+  if (!belCache.has(key)) {
+    const b = { group: {}, ship: {}, forecasts: [] };
+    for (const e of LOG.beliefs(state.asOf || undefined)) {
+      if (e.basis === 'forecast') { b.forecasts.push(e); continue; }
+      const m = e.ship ? b.ship : e.group ? b.group : null, s = e.ship || e.group;
+      if (m) (m[s] = m[s] || []).push(e);
+    }
+    for (const m of [b.group, b.ship]) for (const l of Object.values(m)) l.sort((x, y) => LOG.mid(x.at) - LOG.mid(y.at));
+    belCache.set(key, b);
+  }
+  return belCache.get(key);
+}
+
+/* ---------------- names ---------------- */
+const TYPE_ORDER = ['CVN', 'LHA', 'LHD', 'LPD', 'LSD', 'LCC', 'CG', 'DDG', 'LCS', 'SSBN', 'SSGN', 'SSN', 'MCM', 'ESB', 'ESD', 'EPF', 'AOE', 'AO', 'AKE', 'AS', 'ARS', 'ATF', 'AGOS', 'HST'];
+const typeRank = t => { const i = TYPE_ORDER.indexOf(t); return i < 0 ? 99 : i; };
+const hullNum = h => +(h.match(/(\d+)$/) || [0, 0])[1];
+const byType = (a, b) => typeRank(shipType(a)) - typeRank(shipType(b)) || hullNum(a) - hullNum(b);
+const shipName = h => ROSTER[h]?.name || SHIPS[h]?.name || h;
+const shortName = h => shipName(h).replace(/^(USS|USNS) /, '');
+const shipType = h => ROSTER[h]?.type || SHIPS[h]?.type || '';
+const typeLabel = t => TYPES[t]?.label || TYPE_NAMES[t] || t;
+const famOf = t => (t === 'CVN' ? 'CVN' : /^(LHA|LHD|LPD|LSD)$/.test(t) ? 'ARG' : 'SHIP');
+const pname = id => (id && PLACES[id] ? PLACES[id].name : id || '—');
+// 'NORFOLK, VA' -> 'Norfolk, VA', 'U.S. PACIFIC FLEET' -> 'U.S. Pacific Fleet'
+const titleCase = s => (s ? s.toLowerCase().replace(/(^|[\s(.,/-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/, ([A-Z][a-z])\b/g, (m, x) => ', ' + x.toUpperCase()) : '');
+
+/* ---------------- positions ---------------- */
+// The event behind a position: the latest one at its place.
+const posEv = pos => { const l = pos.ev || []; for (let i = l.length - 1; i >= 0; i--) if (l[i].place === pos.place) return l[i]; return l[l.length - 1] || null; };
+function whereOf(pos, detail) {
+  if (pos.kind === 'transit') return `${pname(pos.from)} → ${pname(pos.to)}`;
+  if (!pos.place) return 'No known position';
+  const e = detail && pos.kind !== 'assumed' ? posEv(pos) : null;
+  return pname(pos.place) + (e && e.detail ? ` · ${e.detail}` : '');
+}
+// How sure the position is, for tooltips and the inspector (ages count back from the map's date).
+function howOf(pos) {
+  switch (pos.kind) {
+    case 'at': return pos.inferred ? 'between two sightings there' : 'reported';
+    case 'transit': return 'in transit between sightings';
+    case 'stale': return `${pos.departed ? 'left' : 'last seen'} ${ago(pos.age)}`;
+    case 'assumed': return 'assumed: home port, no reports';
+    default: return 'no home port in the NVR and no reports';
+  }
+}
+const ageShort = pos => (pos.kind === 'stale' ? `${pos.age}d old` : pos.kind === 'transit' ? 'in transit' : pos.kind === 'assumed' ? 'assumed' : 'current');
+// Ships not seen for a while fade: full strength for 3 days, down to 0.4 after about ten weeks.
+const fadeOf = pos => (pos.kind === 'stale' ? Math.max(0.4, Math.min(1, 1 - (pos.age - 3) / 70)) : 1);
+const atSeaPlace = pos => pos.kind === 'transit' || pos.departed || (!!pos.place && PLACES[pos.place]?.kind !== 'port');
+// deployed / underway / in port, for the list sections, the stats and the fleet-area bars
+function phaseOf(status, pos) {
+  if (status === 'deployed') return 'dep';
+  if (status === 'underway') return 'uw';
+  if (status === 'inport' || status === 'maint' || status === 'inactive') return 'port';
+  return atSeaPlace(pos) ? 'uw' : 'port';
+}
+// Rough numbered-fleet areas, used when the event itself doesn't name the fleet.
+function fleetArea([x, y]) {
+  if (x >= 68) return '7th Fleet';
+  if (x >= 32 && y < 30.5) return '5th Fleet';
+  if (x >= -30) return '6th Fleet';
+  if (x >= -100) return y < 20 ? '4th Fleet' : '2nd Fleet';
+  return '3rd Fleet';
+}
+function fleetOf(pos) {
+  if (!pos || !pos.ll) return null;
+  for (let i = (pos.ev || []).length - 1; i >= 0; i--) if (pos.ev[i].fleet && pos.ev[i].place === pos.place) return pos.ev[i].fleet;
+  return fleetArea(pos.ll);
+}
+
+/* ---------------- routes ---------------- */
+// Legs between two named places go by sea once js/fleetlog.js can route them (log.routeBetween); until then, and
+// for legs the log routes itself with via points, a straight line in longitude and latitude.
+const routeCache = new Map();
+function routeOf(a, b) {
+  const k = a + '>' + b;
+  if (!routeCache.has(k)) {
+    let r = null;
+    if (typeof LOG.routeBetween === 'function') { try { r = LOG.routeBetween(a, b); } catch (e) { r = null; } }
+    routeCache.set(k, r && r.length > 1 ? r : [PLACES[a].ll, PLACES[b].ll]);
+  }
+  return routeCache.get(k);
+}
+// The whole leg a ship in transit is on: pos.route when the resolver gives it, else through the log's via points.
+function legOf(pos) {
+  if (pos.route && pos.route.length > 1) return pos.route;
+  const [a, b] = pos.ev, t1 = tEnd(a), t0 = LOG.mid(b.at);
+  const evs = (a.group ? believed().group[a.group] : believed().ship[a.ship]) || [];
+  const vias = evs.filter(e => e.type === 'via' && LOG.mid(e.at) > t1 && LOG.mid(e.at) < t0).map(e => e.ll);
+  return vias.length ? [PLACES[a.place].ll, ...vias, PLACES[b.place].ll] : routeOf(a.place, b.place);
+}
+const unwrap = (x, ref) => (x - ref > 180 ? x - 360 : ref - x > 180 ? x + 360 : x);
+// Split a line where a point lies on it (the nearest segment): [up to the point, from the point on].
+function splitAt(line, ll) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [x0, y0] = line[i], x1 = unwrap(line[i + 1][0], x0), y1 = line[i + 1][1], px = unwrap(ll[0], x0), py = ll[1];
+    const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)) : 0;
+    const d = (x0 + t * dx - px) ** 2 + (y0 + t * dy - py) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return [line.slice(0, best + 1).concat([ll]), [ll].concat(line.slice(best + 1))];
+}
+// Extra points every 2 degrees, so d3's great-circle arcs between them follow the straight line the resolver moves
+// ships along.
+function densify(line) {
+  const out = [line[0]];
+  for (let i = 1; i < line.length; i++) {
+    const [x0, y0] = line[i - 1], x1 = unwrap(line[i][0], x0), y1 = line[i][1];
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2));
+    for (let j = 1; j <= n; j++) { let x = x0 + (x1 - x0) * j / n; if (x > 180) x -= 360; else if (x < -180) x += 360; out.push([x, y0 + (y1 - y0) * j / n]); }
+  }
+  return out;
+}
+function lineThrough(pts) {
+  const out = [];
+  pts.forEach((p, i) => {
+    if (!i) return out.push(p.ll);
+    const q = pts[i - 1];
+    if (!p.via && !q.via) out.push(...routeOf(q.place, p.place).slice(1)); else out.push(p.ll);
+  });
+  return out;
+}
+// A group's fixes and via points since its current deployment began, up to day D, oldest first. Repeated sightings
+// at one place merge into one point. `past` is the line drawn up to the group; `ahead` the rest of a leg in progress.
+function groupTrack(g, D) {
+  const evs = believed().group[g.id] || [], pos = g.pos;
+  const dep = evs.filter(e => e.type === 'status' && e.status === 'deployed' && LOG.mid(e.at) <= D).pop();
+  const from = dep ? LOG.lo(dep.at) : -Infinity;
+  const cut = pos.kind === 'transit' ? tEnd(pos.ev[0]) : Infinity; // via points after the last fix belong to the current leg
+  const pts = [];
+  for (const e of evs) {
+    if (e.type !== 'fix' && e.type !== 'via') continue;
+    const t = LOG.mid(e.at);
+    if (t > D || t < from || (e.type === 'via' && t > cut)) continue;
+    const prev = pts[pts.length - 1];
+    if (e.type === 'fix' && prev && prev.place === e.place) { prev.evs.push(e); continue; }
+    pts.push(e.type === 'via' ? { via: true, ll: e.ll, evs: [e] } : { place: e.place, ll: PLACES[e.place].ll, evs: [e] });
+  }
+  let past = lineThrough(pts), ahead = null;
+  if (pos.kind === 'transit') { const [a, b] = splitAt(legOf(pos), pos.ll); past = past.length ? past.concat(a.slice(1)) : a; ahead = b; }
+  return { key: g.key, kind: g.kind, pts, past, ahead };
+}
+// The days a merged track point covers, e.g. '16–19 Oct'
+const ptWhen = p => { const a = p.evs[0], b = p.evs[p.evs.length - 1]; return spanLabel(first(a.at), b.until ? last(b.until) : last(b.at)); };
+
+/* ---------------- the view for a date ---------------- */
+// Groups get one marker each. A ship outside any group goes into its port's count when it sits at a port, gets a
+// small marker of its own at sea or in transit, and is only counted when it has no known position.
+function buildView() {
+  const D = LOG.dayOf(state.date);
+  const st = LOG.stateAt(state.date, state.asOf ? { asOf: state.asOf } : {});
+  const v = { D, st, groups: {}, singles: [], ports: {}, unknown: [], where: {}, units: {}, tracks: {} };
+  for (const [gid, g] of Object.entries(st.groups)) {
+    const meta = LGROUPS[gid] || {}, fs = st.ships[g.flag];
+    const u = v.groups[gid] = { key: 'g:' + gid, t: 'group', id: gid, meta, name: meta.name || gid, short: meta.short || meta.name || gid,
+      kind: meta.kind || 'CSG', members: g.members.slice().sort((a, b) => (b === g.flag) - (a === g.flag) || byType(a, b)), flag: g.flag,
+      pos: g.pos, ll: g.pos.ll || null, status: fs.status, statusDetail: fs.statusDetail, fleet: fleetOf(g.pos) };
+    v.units[u.key] = u;
+    for (const h of g.members) v.where[h] = u.key;
+  }
+  for (const [h, s] of Object.entries(st.ships)) {
+    if (v.where[h]) continue;
+    const pos = s.pos, pl = pos.place && PLACES[pos.place];
+    if (!pos.ll) { v.unknown.push(h); v.where[h] = 'u'; continue; }
+    if (pl && pl.kind === 'port' && pos.kind !== 'transit' && !pos.departed) {
+      const p = v.ports[pos.place] || (v.units['p:' + pos.place] = v.ports[pos.place] = { key: 'p:' + pos.place, t: 'port', id: pos.place, name: pl.name, ll: pl.ll, ships: [], assumed: 0, cvn: 0 });
+      p.ships.push(h);
+      if (pos.kind === 'assumed') p.assumed++;
+      if (shipType(h) === 'CVN') p.cvn++;
+      v.where[h] = p.key;
+    } else {
+      const t = shipType(h), u = { key: 's:' + h, t: 'ship', id: h, type: t, kind: famOf(t), pos, ll: pos.ll, status: s.status, statusDetail: s.statusDetail, fleet: fleetOf(pos) };
+      v.singles.push(u); v.units[u.key] = u; v.where[h] = u.key;
+    }
+  }
+  for (const p of Object.values(v.ports)) p.ships.sort(byType);
+  v.unknown.sort(byType);
+  for (const g of Object.values(v.groups)) if (g.ll) v.tracks[g.key] = groupTrack(g, D);
+  for (const u of v.singles) if (u.pos.kind === 'transit') { const [past, ahead] = splitAt(legOf(u.pos), u.ll); v.tracks[u.key] = { key: u.key, kind: u.kind, pts: [], past, ahead }; }
+  return v;
+}
+const unitOf = key => (key && V ? V.units[key] || null : null);
+// Notes and sources for a group (its own events and its members' membership events) or a ship, up to day D.
+function eventsFor(subject, D) {
+  const b = believed();
+  const evs = subject.t === 'group' ? (b.group[subject.id] || []).concat(...subject.members.map(h => (b.ship[h] || []).filter(e => e.type === 'member' && e.in === subject.id)))
+    : b.ship[subject.id] || [];
+  return evs.filter(e => LOG.mid(e.at) <= D).sort((x, y) => LOG.mid(x.at) - LOG.mid(y.at));
+}
+const noteOf = (evs, pos) => { const e = pos && posEv(pos); if (e && e.note) return e.note; for (let i = evs.length - 1; i >= 0; i--) if (evs[i].note && evs[i].type !== 'member') return evs[i].note; return null; };
+function sourcesOf(evs) {
+  const seen = new Set(), out = [];
+  for (let i = evs.length - 1; i >= 0; i--) for (const id of evs[i].src || []) if (!seen.has(id) && SOURCES[id]) { seen.add(id); out.push(SOURCES[id]); }
+  return out;
+}
 /* ---------------- ship silhouettes ---------------- */
 function silhouette(type, hull, opts = {}) {
   const num = (hull.split('-')[1] || '');
@@ -124,88 +362,129 @@ function miniRack(h) {
 
 /* ---------------- header stats ---------------- */
 function renderStats() {
-  const dep = GROUPS.filter(g => g.status === 'deployed');
+  const gs = Object.values(V.groups), dep = gs.filter(g => g.status === 'deployed');
   const csg = dep.filter(g => g.kind === 'CSG').length, arg = dep.filter(g => g.kind === 'ARG').length;
-  const ships = dep.reduce((s, g) => s + g.ships.length, 0);
-  const cvnAvail = GROUPS.filter(g => SHIPS[g.flag].type === 'CVN');
-  const cvAtSea = cvnAvail.filter(g => !isPort(g)).length;
-  $('#stats').innerHTML = `
+  const ships = dep.reduce((s, g) => s + g.members.length, 0);
+  const cvn = Object.keys(ROSTER).filter(h => shipType(h) === 'CVN');
+  const cvAtSea = cvn.filter(h => { const s = V.st.ships[h]; return phaseOf(s.status, s.pos) !== 'port'; }).length;
+  const html = `
     <div class="stat csg"><div class="v">${csg}</div><div class="k">CSGs deployed</div></div>
     <div class="stat arg"><div class="v">${arg}</div><div class="k">ARGs deployed</div></div>
     <div class="stat"><div class="v">${ships}</div><div class="k">Ships in groups</div></div>
-    <div class="stat"><div class="v">${cvAtSea}<span style="color:var(--dim);font-size:13px">/${cvnAvail.length}</span></div><div class="k">Carriers at sea</div></div>`;
-  $('#snapdate').textContent = SNAPSHOT.label;
-  $('#mapasof').textContent = `Snapshot ${SNAPSHOT.label} · `;
+    <div class="stat"><div class="v">${cvAtSea}<span style="color:var(--dim);font-size:13px">/${cvn.length}</span></div><div class="k">Carriers at sea</div></div>`;
+  const el = $('#stats'); if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
+  const d = dmy(state.date), as = state.asOf ? ` · as believed ${recLabel(state.asOf)}` : '';
+  $('#snapdate').textContent = d + as;
+  $('#mapasof').textContent = `Map date ${d}${as} · `;
+  const n = V.unknown.length, unk = $('#unk');
+  unk.textContent = `${n} ship${n === 1 ? '' : 's'} without a known position`;
+  unk.hidden = !n;
 }
 
 /* ---------------- rail ---------------- */
-function matches(g) {
-  if (!g) return state.filter === 'all';
-  if (state.filter === 'CSG' && g.kind !== 'CSG') return false;
-  if (state.filter === 'ARG' && g.kind !== 'ARG') return false;
-  if (state.filter === 'CVN' && !g.ships.some(([h]) => SHIPS[h].type === 'CVN')) return false;
-  return true;
+// The chip filter, for a map unit (group, ship on its own, port) or a hull.
+function matches(u) {
+  const f = state.filter;
+  if (f === 'all') return true;
+  if (u.t === 'group') return f === 'CVN' ? u.members.some(h => shipType(h) === 'CVN') : u.kind === f;
+  if (u.t === 'ship') return f === 'CVN' && u.type === 'CVN';
+  if (u.t === 'port') return f === 'CVN' && u.cvn > 0;
+  return false;
 }
-// Chip filter applied to a single ship / person, so search results agree with the list and the map.
-// Ships no longer assigned to any group (and their COs) have nowhere to open, so they never appear in results.
-const inGroup = h => !!(SHIPS[h] && GBY[shipGroup[h]]);
-const personInGroup = p => p.hull ? inGroup(p.hull) : !!GBY[p.group];
-const shipOK = h => inGroup(h) && (state.filter === 'CVN' ? SHIPS[h].type === 'CVN' : matches(GBY[shipGroup[h]]));
-const personOK = p => p.hull ? shipOK(p.hull) : !!GBY[p.group] && matches(GBY[p.group]);
+function shipOK(h) {
+  const f = state.filter, w = V.where[h] || '';
+  if (f === 'all') return true;
+  if (f === 'CVN') return shipType(h) === 'CVN';
+  return w.startsWith('g:') && V.groups[w.slice(2)].kind === f;
+}
 const FILTER_LBL = { CSG: 'Strike groups', ARG: 'Amphibious', CVN: 'Carriers' };
 // Match words in order, ignoring punctuation and spacing ("ddg 120", "ddg-120", "ddg120", "h.w. bush" all hit).
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+const SHIP_HITS_MAX = 40;
 function search() {
   const nq = norm(state.q.trim()); if (!nq) return null;
   const hit = s => norm(s).includes(nq);
   const all = {
-    gs: GROUPS.filter(g => hit(g.name + ' ' + g.short + ' ' + (g.desig || '') + ' ' + g.place + ' ' + (g.embarked || ''))),
-    ss: Object.entries(SHIPS).filter(([h, s]) => inGroup(h) && [h, s.name, s.cls, s.nick || ''].some(hit)),
-    ps: Object.entries(PEOPLE).filter(([, p]) => personInGroup(p) && hit(p.name + ' ' + p.billet)),
+    gs: Object.values(V.groups).filter(g => hit([g.name, g.short, g.meta.desig || '', whereOf(g.pos, true), g.meta.embarked || ''].join(' '))),
+    ss: Object.keys(ROSTER).filter(h => [h, shipName(h), ROSTER[h].cls || '', SHIPS[h]?.nick || ''].some(hit)).sort(byType),
+    pts: Object.values(V.ports).filter(p => hit(p.name)),
+    ps: Object.entries(PEOPLE).filter(([, p]) => hit(p.name + ' ' + p.billet)),
   };
-  const r = { gs: all.gs.filter(matches), ss: all.ss.filter(([h]) => shipOK(h)), ps: all.ps.filter(([, p]) => personOK(p)) };
-  r.hidden = all.gs.length + all.ss.length + all.ps.length - (r.gs.length + r.ss.length + r.ps.length);
-  // Groups the map should keep lit: matched groups plus the groups of matched ships and people.
-  r.ids = new Set([...r.gs.map(g => g.id), ...r.ss.map(([h]) => shipGroup[h]), ...r.ps.map(([, p]) => p.hull ? shipGroup[p.hull] : p.group).filter(Boolean)]);
+  const r = { gs: all.gs.filter(matches), ss: all.ss.filter(shipOK), pts: all.pts.filter(matches), ps: state.filter === 'all' ? all.ps : [] };
+  r.hidden = all.gs.length + all.ss.length + all.pts.length + all.ps.length - (r.gs.length + r.ss.length + r.pts.length + r.ps.length);
+  // what the map keeps lit: matched groups and ports, and wherever the matched ships are
+  r.units = new Set([...r.gs.map(g => g.key), ...r.pts.map(p => p.key), ...r.ss.map(h => V.where[h])]);
   return r;
 }
-// What the map shows at full strength: groups passing the chip filter and, while searching, the search.
+// What the map shows at full strength: units passing the chip filter and, while searching, the search.
 let searchHits = null;
-const visibleOnMap = g => matches(g) && (!searchHits || searchHits.ids.has(g.id));
-function itemHTML(g) {
-  const age = daysOld(g.asOf);
-  return `<div class="item ${state.sel === g.id ? 'sel' : ''} ${isPort(g) ? 'dim' : ''}" data-g="${g.id}">
-    <span class="badge b-${g.kind}">${g.kind}</span>
-    <div style="min-width:0"><div class="nm">${esc(g.name)}</div><div class="sub">${esc(g.place)}</div></div>
-    <div class="meta">${g.ships.length > 1 ? g.ships.length + ' ships' : SHIPS[g.flag] ? g.flag : ''}<br>${age <= 0 ? 'current' : age + 'd old'}</div></div>`;
+function visibleOnMap(d) {
+  if (d.t === 'cluster') return d.members.some(visibleOnMap);
+  if (d.ports) return d.ports.some(visibleOnMap);
+  return matches(d) && (!searchHits || searchHits.units.has(d.key));
+}
+const badgeFor = h => { const t = shipType(h), f = famOf(t); return `<span class="badge b-${f === 'SHIP' ? 'SHIP' : f}">${esc(t)}</span>`; };
+function groupItem(g) {
+  return `<div class="item ${state.sel === g.key ? 'sel' : ''} ${phaseOf(g.status, g.pos) === 'port' ? 'dim' : ''}" data-g="${g.id}">
+    <span class="badge b-${g.kind}">${esc(g.kind)}</span>
+    <div style="min-width:0"><div class="nm">${esc(g.name)}</div><div class="sub">${esc(whereOf(g.pos, true))}</div></div>
+    <div class="meta">${g.members.length} ship${g.members.length > 1 ? 's' : ''}<br>${ageShort(g.pos)}</div></div>`;
+}
+function shipItem(h) {
+  const s = V.st.ships[h];
+  return `<div class="item ${state.ship === h ? 'sel' : ''} ${phaseOf(s.status, s.pos) === 'port' ? 'dim' : ''}" data-s="${h}">
+    ${badgeFor(h)}
+    <div style="min-width:0"><div class="nm">${esc(shortName(h))}</div><div class="sub">${esc(whereOf(s.pos, true))}</div></div>
+    <div class="meta">${h}<br>${ageShort(s.pos)}</div></div>`;
+}
+function portItem(p) {
+  const n = p.ships.length, rep = n - p.assumed;
+  return `<div class="item dim ${state.sel === p.key ? 'sel' : ''}" data-port="${p.id}">
+    <span class="badge b-PORT">${n}</span>
+    <div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="sub">${p.cvn ? `${p.cvn} carrier${p.cvn > 1 ? 's' : ''} · ` : ''}${rep ? `${rep} reported, ${p.assumed} assumed` : 'all assumed at home port'}</div></div>
+    <div class="meta">port</div></div>`;
 }
 function renderList() {
   searchHits = search();
   const r = searchHits, fl = FILTER_LBL[state.filter];
   let html = '';
   if (r) {
-    const { gs, ss, ps } = r;
-    if (gs.length) html += `<div class="sec"><span>Groups</span><span>${gs.length}</span></div>` + gs.map(itemHTML).join('');
-    if (ss.length) html += `<div class="sec"><span>Ships</span><span>${ss.length}</span></div>` + ss.map(([h, s]) =>
-      `<div class="ship-hit" data-s="${h}"><span class="badge b-${GBY[shipGroup[h]].kind}" style="min-width:40px;text-align:center">${s.type}</span><div><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="h">${h} · ${esc(GBY[shipGroup[h]].short)}</div></div></div>`).join('');
+    const { gs, ss, pts, ps } = r;
+    if (gs.length) html += `<div class="sec"><span>Groups</span><span>${gs.length}</span></div>` + gs.map(groupItem).join('');
+    if (ss.length) html += `<div class="sec"><span>Ships</span><span>${ss.length}</span></div>` + ss.slice(0, SHIP_HITS_MAX).map(h => {
+      const w = V.where[h] || 'u', g = w.startsWith('g:') && V.groups[w.slice(2)];
+      return `<div class="ship-hit" data-s="${h}"><span class="badge b-${g ? g.kind : famOf(shipType(h))}" style="min-width:40px;text-align:center">${esc(shipType(h))}</span><div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(shipName(h))}</div><div class="h" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h} · ${esc(g ? g.short : whereOf(V.st.ships[h].pos))}</div></div></div>`; }).join('')
+      + (ss.length > SHIP_HITS_MAX ? `<div class="fnote">${ss.length - SHIP_HITS_MAX} more: type more of the name or hull.</div>` : '');
+    if (pts.length) html += `<div class="sec"><span>Ports</span><span>${pts.length}</span></div>` + pts.map(portItem).join('');
     if (ps.length) html += `<div class="sec"><span>People</span><span>${ps.length}</span></div>` + ps.sort(byRole).map(([id, p]) =>
       `<div class="ship-hit" data-p="${id}">${avatar(p)}<div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(p.rank)} ${esc(p.name)}</div><div class="h" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.billet)}</div></div></div>`).join('');
     const more = r.hidden ? `<button class="linkbtn" data-act="allf">Show ${r.hidden} more in All</button>` : '';
-    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${fl ? esc(fl.toLowerCase()) + ' match' : 'group or ship matches'} “${esc(state.q)}”.${more ? '<br>' + more : ''}</div>`;
+    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${fl ? esc(fl.toLowerCase()) + ' match' : 'group, ship or port matches'} “${esc(state.q)}”.${more ? '<br>' + more : ''}</div>`;
     else if (more) html += `<div class="fnote">${r.hidden} match${r.hidden > 1 ? 'es' : ''} hidden by the ${esc(fl)} filter · ${more}</div>`;
   } else {
-    const secs = [['Deployed', g => g.status === 'deployed'], ['Underway', g => g.status === 'underway'], ['In port & maintenance', isPort]];
-    secs.forEach(([t, fn]) => { const gs = GROUPS.filter(g => fn(g) && matches(g)); if (gs.length) html += `<div class="sec"><span>${t}</span><span>${gs.length}</span></div>` + gs.map(itemHTML).join(''); });
-    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${esc((fl || 'groups').toLowerCase())} in this snapshot.</div>`;
+    // Groups, then ships the log has reports on, by phase; then ports with the ships assumed at home.
+    const gs = Object.values(V.groups).filter(matches);
+    const tracked = V.singles.map(u => u.id).concat(...Object.values(V.ports).map(p => p.ships.filter(h => V.st.ships[h].pos.kind !== 'assumed'))).filter(shipOK);
+    const secs = [['Deployed', 'dep'], ['Underway', 'uw'], ['In port & maintenance', 'port']];
+    secs.forEach(([t, ph]) => {
+      const g = gs.filter(x => phaseOf(x.status, x.pos) === ph), s = tracked.filter(h => phaseOf(V.st.ships[h].status, V.st.ships[h].pos) === ph).sort(byType);
+      if (g.length + s.length) html += `<div class="sec"><span>${t}</span><span>${g.length + s.length}</span></div>` + g.map(groupItem).join('') + s.map(shipItem).join('');
+    });
+    const ports = Object.values(V.ports).filter(matches).sort((a, b) => b.ships.length - a.ships.length);
+    if (ports.length) html += `<div class="sec"><span>Ships at home ports</span><span>${ports.reduce((s, p) => s + p.ships.length, 0)}</span></div>` + ports.map(portItem).join('');
+    if (state.filter === 'all' && V.unknown.length) html += `<div class="sec"><span>No known position</span><span>${V.unknown.length}</span></div>
+      <div class="item dim ${state.sel === 'u' ? 'sel' : ''}" data-unk="1"><span class="badge b-PORT">?</span><div style="min-width:0"><div class="nm">${V.unknown.length} ships</div><div class="sub">No home port in the NVR, no reports</div></div><div class="meta">list</div></div>`;
+    if (!html) html = `<div class="empty" style="margin:12px 6px">No ${esc((fl || 'groups').toLowerCase())} on ${dmy(state.date)}.</div>`;
   }
-  $('#list').innerHTML = html;
+  const el = $('#list'); if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
 }
 function renderTheater() {
-  const dep = GROUPS.filter(g => g.status === 'deployed' || g.status === 'underway');
-  const by = {}; dep.forEach(g => (by[g.fleet] = by[g.fleet] || []).push(g));
+  const units = Object.values(V.groups).concat(V.singles).filter(u => u.fleet && phaseOf(u.status, u.pos) !== 'port');
+  const by = {}; units.forEach(u => (by[u.fleet] = by[u.fleet] || []).push(u));
   const max = Math.max(...Object.values(by).map(a => a.length), 1);
-  $('#theater').innerHTML = Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([f, gs]) =>
-    `<div class="trow"><span>${f}</span><div class="bar">${gs.map(g => `<span title="${esc(g.name)}" style="width:${100 / max}%;background:${KHEX[g.kind]};border-right:2px solid var(--panel)"></span>`).join('')}</div><span class="n">${gs.length}</span></div>`).join('');
+  $('#theater').innerHTML = Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([f, us]) =>
+    `<div class="trow"><span>${esc(f)}</span><div class="bar">${us.map(u => `<span title="${esc(u.t === 'group' ? u.name : shipName(u.id))}" style="width:${100 / max}%;background:${KHEX[u.kind] || KHEX.SHIP};border-right:2px solid var(--panel)"></span>`).join('')}</div><span class="n">${us.length}</span></div>`).join('')
+    || `<div class="empty">Nothing at sea on ${dmy(state.date)}, as far as the log knows.</div>`;
 }
 
 /* ---------------- map ---------------- */
@@ -224,21 +503,21 @@ let projection, path, W = 0, H = 0, transform = d3.zoomIdentity;
 // Sizes read by the label placement and flyTo. Reading them inside the zoom handler made the browser redo layout
 // mid-frame on every zoom and pan event, so readLayout() keeps them, whenever the map's box changes size: on resize,
 // and on phones when the wrapping header grows as the web fonts load (no resize event fires then).
-let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null;
+let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null, TL_BOX = null;
 function readLayout() {
   const r = $('#mapwrap').getBoundingClientRect(); MAP_TOP = r.top;
   INSP_W = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24;
-  // the zoom buttons float over the map's top-left corner: labels treat them as an obstacle
-  const zb = document.querySelector('.zoombtns')?.getBoundingClientRect();
-  ZOOM_BOX = zb && zb.width ? { id: '_zoom', x: zb.left - r.left - 4, y: zb.top - r.top - 4, w: zb.width + 8, h: zb.height + 8 } : null;
+  // the zoom buttons and the timeline float over the map: labels treat them as obstacles
+  const box = (sel, id) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b && b.width ? { id, x: b.left - r.left - 4, y: b.top - r.top - 4, w: b.width + 8, h: b.height + 8 } : null; };
+  ZOOM_BOX = box('.zoombtns', '_zoom'); TL_BOX = box('#timeline', '_tl');
 }
-new ResizeObserver(readLayout).observe($('#mapwrap'));
+const ro = new ResizeObserver(readLayout); ro.observe($('#mapwrap'));
 const SEAS = [['Pacific Ocean', [-150, 5]], ['Pacific Ocean', [170, 30]], ['Atlantic Ocean', [-35, 25]], ['Indian Ocean', [78, -18]], ['Arabian Sea', [63, 12]], ['South China Sea', [114, 14]], ['Philippine Sea', [132, 18]], ['Mediterranean', [18, 34]], ['Caribbean', [-75, 15]]];
 
-const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => { transform = e.transform; world.attr('transform', transform); state.k = transform.k; placeOverlay(); hideTip(); })
-  .on('end', () => showLandDetail());
+// During a gesture only marker positions change; clusters, port merges and labels are redone when it ends.
+const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', e => { transform = e.transform; world.attr('transform', transform); state.k = transform.k; moveOverlay(); hideTip(); })
+  .on('end', () => { showLandDetail(); layoutOverlay(); });
 svg.call(zoom).on('dblclick.zoom', null);
-svg.on('click', e => { if (e.target === svg.node() || e.target.closest('.world-bg')) { /* background click */ } });
 
 function setupProjection() {
   const r = $('#mapwrap').getBoundingClientRect(); W = r.width; H = r.height;
@@ -256,11 +535,8 @@ function drawWorld() {
   bg.append('path').datum(land110).attr('class', 'land land110').attr('d', path);
   bg.append('path').datum(borders).attr('class', 'border').attr('d', path);
   if (land50) addLand50();
-  const tg = world.append('g').attr('class', 'tracks').style('display', state.layers.tracks ? null : 'none');
-  GROUPS.filter(g => g.track && g.track.length > 1).forEach(g => {
-    tg.append('path').datum({ type: 'LineString', coordinates: g.track.map(t => [t[0], t[1]]) })
-      .attr('class', 'track' + (state.sel === g.id ? ' hi' : '')).attr('data-g', g.id).attr('stroke', KHEX[g.kind]).attr('d', path);
-  });
+  world.append('g').attr('class', 'tracks');
+  drawTracks();
   world.attr('transform', transform);
   showLandDetail();
 }
@@ -283,126 +559,218 @@ function loadLand50() {
   s.onerror = () => { land50Loading = false; s.remove(); }; // keep the 110m outline; try again on the next zoom
   document.head.appendChild(s);
 }
-// Selecting a group only changes which route is bright: toggle the class rather than redraw the coastline.
-const highlightTrack = () => world.selectAll('.track').classed('hi', function () { return this.dataset.g === state.sel; });
-const P = ll => { const p = projection(ll); return p ? transform.apply(p) : null; };
-
-function markerSymbol(g, sel) {
-  const c = KHEX[g.kind];
-  if (isPort(g)) return `<rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" fill="#0c131b" stroke="${c}" stroke-width="1.5"/>`;
-  if (g.kind === 'CSG') return `<path d="M0 -11 L11 0 L0 11 L-11 0Z" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2"/><path d="M-4 0 H4" stroke="${sel ? '#06101a' : c}" stroke-width="2"/>`;
-  if (g.kind === 'ARG') return `<path d="M0 -11 L11 8 L-11 8Z" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cy="2" r="2.2" fill="${sel ? '#06101a' : c}"/>`;
-  return `<circle r="8" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2"/><circle r="2.5" fill="${sel ? '#06101a' : c}"/>`;
+// Tracks live in the zoomed world layer, so pans and zooms never touch them. A path is re-projected only when its
+// line changes (a slider step that moves a ship in transit), and paths are keyed, so nothing else is rebuilt.
+function drawTracks() {
+  const tg = world.select('g.tracks');
+  if (tg.empty()) return;
+  tg.style('display', state.layers.tracks ? null : 'none');
+  const data = [];
+  if (V) for (const t of Object.values(V.tracks)) {
+    if (t.past && t.past.length > 1) data.push({ id: t.key, unit: t.key, cls: 'track', line: t.past, kind: t.kind });
+    if (t.ahead && t.ahead.length > 1) data.push({ id: t.key + '>', unit: t.key, cls: 'track ahead', line: t.ahead, kind: t.kind });
+  }
+  const sel = tg.selectAll('path').data(data, d => d.id);
+  sel.exit().remove();
+  sel.enter().append('path').merge(sel).each(function (d) {
+    const sig = d.line.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+    if (this.__sig !== sig) { this.__sig = sig; this.setAttribute('d', path({ type: 'LineString', coordinates: densify(d.line) })); }
+    this.dataset.k = d.unit;
+    setA(this, 'class', d.cls + (d.unit === state.sel ? ' hi' : ''));
+    setA(this, 'stroke', KHEX[d.kind] || KHEX.SHIP);
+  });
 }
-function placeOverlay() {
-  overlay.selectAll('*').remove();
-  const k = transform.k;
-  // fleet area labels
-  if (state.layers.fleets) {
-    const fl = overlay.append('g');
-    FLEETS.forEach(f => { const p = P(f.p); if (p) fl.append('text').attr('class', 'fleetlbl').attr('x', p[0]).attr('y', p[1]).attr('text-anchor', 'middle').style('font-size', Math.min(12 + k * 1.5, 20) + 'px').text(f.n); });
+// Selecting a group only changes which route is bright: toggle the class rather than redraw the coastline.
+const highlightTrack = () => world.selectAll('.track').classed('hi', function () { return this.dataset.k === state.sel; });
+
+/* ---------------- map overlay: markers, clusters, labels ---------------- */
+// layoutOverlay() builds markers, clusters and labels when the date, the selection, the filters or the zoom level
+// settle. During a pan or zoom gesture, moveOverlay() only moves them: each node keeps its projected point and a
+// screen offset, and gets a new transform. Markers are keyed (group, ship, port, cluster), so a slider step updates
+// the nodes that are already there instead of rebuilding them.
+const PORT_MERGE = 26, CLUSTER_R = 46, STACK_K = 2.5, STACK_DY = 24;
+const ovFleets = overlay.append('g'), ovSeas = overlay.append('g'), ovWps = overlay.append('g'), ovMarks = overlay.append('g'), ovForm = overlay.append('g');
+const fleetEls = FLEETS.map(f => ovFleets.append('text').attr('class', 'fleetlbl').attr('text-anchor', 'middle').text(f.n).node());
+const seaEls = SEAS.map(([n]) => ovSeas.append('text').attr('class', 'sealbl').attr('text-anchor', 'middle').text(n).node());
+let movers = []; // { el, x, y (projected), dx, dy (screen px) }
+function moveOverlay() {
+  const { x, y, k } = transform;
+  for (const m of movers) m.el.setAttribute('transform', `translate(${(x + k * m.x + m.dx).toFixed(1)},${(y + k * m.y + m.dy).toFixed(1)})`);
+}
+const markHasSel = d => (d.ports ? d.ports.some(p => p.key === state.sel) : d.t === 'cluster' ? d.members.some(u => u.key === state.sel) : d.key === state.sel);
+
+function markerSymbol(kind, sel, assumed) {
+  const c = KHEX[kind] || KHEX.CVN, da = assumed ? ' stroke-dasharray="3 2"' : '';
+  if (kind === 'CSG') return `<path d="M0 -11 L11 0 L0 11 L-11 0Z" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2"${da}/><path d="M-4 0 H4" stroke="${sel ? '#06101a' : c}" stroke-width="2"/>`;
+  if (kind === 'ARG') return `<path d="M0 -11 L11 8 L-11 8Z" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2" stroke-linejoin="round"${da}/><circle cy="2" r="2.2" fill="${sel ? '#06101a' : c}"/>`;
+  return `<circle r="8" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="2"${da}/><circle r="2.5" fill="${sel ? '#06101a' : c}"/>`;
+}
+const portSize = n => (n >= 100 ? 10.5 : n >= 30 ? 9 : n >= 10 ? 8 : 6.5);
+function markHTML(d, sel) {
+  if (d.t === 'cluster') {
+    const n = d.members.length;
+    return `<circle class="ring" r="23" stroke="#dbe5ef"/><circle r="24" fill="transparent"/><circle r="15" fill="#0c131b" stroke="#dbe5ef" stroke-width="1.5"/>`
+      + d.members.map((u, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return `<circle cx="${(15 * Math.cos(a)).toFixed(1)}" cy="${(15 * Math.sin(a)).toFixed(1)}" r="3.5" fill="${KHEX[u.kind] || KHEX.SHIP}"/>`; }).join('')
+      + `<text text-anchor="middle" y="4.5" font-family="IBM Plex Mono" font-weight="600" font-size="13" fill="#dbe5ef">${n}</text>`;
   }
-  if (k > 1.6) {
-    const sl = overlay.append('g');
-    SEAS.forEach(([n, ll]) => { const p = P(ll); if (p && p[0] > 0 && p[0] < W) sl.append('text').attr('class', 'sealbl').attr('x', p[0]).attr('y', p[1]).attr('text-anchor', 'middle').text(n); });
+  if (d.t === 'port') {
+    // one diamond per port with its ship count; dashed when every ship in it is only assumed to be there
+    const s = portSize(d.n), c = KHEX.CVN;
+    return `<circle r="14" fill="transparent"/><rect x="${-s}" y="${-s}" width="${2 * s}" height="${2 * s}" rx="1.5" transform="rotate(45)" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="1.5"${d.assumed === d.n ? ' stroke-dasharray="3 2"' : ''}/>`
+      + `<text class="cnt" text-anchor="middle" y="3.5"${sel ? ' style="fill:#06101a"' : ''}>${d.n}</text>`;
   }
-  // track waypoints for selected
-  const sg = state.sel && GBY[state.sel];
-  if (sg && state.layers.tracks && sg.track.length > 1) {
-    const wg = overlay.append('g');
-    sg.track.forEach((t, i) => {
-      if (i === sg.track.length - 1 || !t[3]) return;
-      const p = P([t[0], t[1]]); if (!p) return;
-      const w = wg.append('g').attr('class', 'wp').attr('transform', `translate(${p[0]},${p[1]})`);
-      w.append('circle').attr('r', 3.5).attr('stroke', KHEX[sg.kind]);
-      w.append('text').attr('x', 7).attr('y', -6).text(`${t[2]} · ${t[3]}`);
-    });
+  const u = d.u;
+  if (u.t === 'group') return (u.status === 'deployed' ? `<circle class="ring" r="19" stroke="${KHEX[u.kind] || KHEX.CVN}"/>` : '') + `<circle r="22" fill="transparent"/>` + markerSymbol(u.kind, sel, u.pos.kind === 'assumed');
+  // a ship on its own: a carrier as before, any other ship smaller
+  if (u.type === 'CVN') return `<circle r="16" fill="transparent"/>` + markerSymbol('CVN', sel, u.pos.kind === 'assumed');
+  const c = KHEX[u.kind];
+  return `<circle r="12" fill="transparent"/><circle r="4.5" fill="${sel ? c : '#0c131b'}" stroke="${c}" stroke-width="1.6"/>`;
+}
+const markR = d => (d.t === 'cluster' ? 19 : d.t === 'port' ? portSize(d.n) + 2 : d.u.t === 'group' ? 12 : d.u.type === 'CVN' ? 9 : 6);
+function labelJob(d, sel, dim, k) {
+  if (d.t === 'cluster') {
+    const ms = d.members, n = kind => ms.filter(u => u.t === 'group' && u.kind === kind).length, ships = ms.filter(u => u.t === 'ship').length;
+    const parts = [n('CSG') && `${n('CSG')} CSG`, n('ARG') && `${n('ARG')} ARG`, ships && `${ships} ship${ships > 1 ? 's' : ''}`].filter(Boolean);
+    return { r: 19, pri: dim ? 4 : 1, opt: dim, l1: ms.map(u => (u.t === 'group' ? u.short.replace(/ (CSG|ARG)$/, '') : shortName(u.id))).join(' · '),
+      l2: `${parts.join(' · ')}${ms[0].fleet ? ' · ' + ms[0].fleet : ''} — tap to expand` };
   }
-  // markers (offset co-located; cluster nearby at-sea groups)
-  const shown = GROUPS.filter(g => (state.layers.home || !isPort(g) || state.sel === g.id));
-  const slot = {};
-  const mg = overlay.append('g');
+  if (d.t === 'port') {
+    if (!sel && d.n < 10 && k <= 2.2) return null; // small ports get a label once zoomed in
+    return { r: portSize(d.n) + 3, pri: sel ? 0 : 2 + (dim ? 3 : 0), opt: !sel, l1: d.ports[0].name + (d.ports.length > 1 ? ` +${d.ports.length - 1}` : ''),
+      l2: `${d.n} ship${d.n > 1 ? 's' : ''}${d.cvn ? ` · ${d.cvn} CVN` : ''}` };
+  }
+  const u = d.u;
+  if (u.t === 'group') return { r: 13, pri: sel ? 0 : 1 + (dim ? 3 : 0), opt: !sel && dim, l1: u.short, l2: `${u.members.length} ship${u.members.length > 1 ? 's' : ''}${u.fleet ? ' · ' + u.fleet : ''}` };
+  const cvn = u.type === 'CVN';
+  return { r: cvn ? 9 : 6, pri: sel ? 0 : (cvn ? 1 : 2) + (dim ? 3 : 0), opt: !sel && (dim || !cvn), l1: shortName(u.id), l2: `${u.id}${u.fleet ? ' · ' + u.fleet : ''}` };
+}
+
+function layoutOverlay() {
+  movers = [];
+  const k = transform.k, P0 = ll => projection(ll), SX = x => transform.applyX(x), SY = y => transform.applyY(y);
+  ovFleets.style('display', state.layers.fleets ? null : 'none');
+  const fs = Math.min(12 + k * 1.5, 20) + 'px';
+  FLEETS.forEach((f, i) => { const p = P0(f.p); if (fleetEls[i].style.fontSize !== fs) fleetEls[i].style.fontSize = fs; movers.push({ el: fleetEls[i], x: p[0], y: p[1], dx: 0, dy: 0 }); });
+  ovSeas.style('display', k > 1.6 ? null : 'none');
+  SEAS.forEach(([, ll], i) => { const p = P0(ll); movers.push({ el: seaEls[i], x: p[0], y: p[1], dx: 0, dy: 0 }); });
+  if (!V) return moveOverlay();
+
+  // Ports: one marker per port with its ship count; ports closer than PORT_MERGE px on screen share one.
+  const portMarks = [];
+  Object.values(V.ports).filter(p => state.layers.home || p.key === state.sel).sort((a, b) => b.ships.length - a.ships.length).forEach(p => {
+    const [x, y] = P0(p.ll), sx = SX(x), sy = SY(y);
+    const m = portMarks.find(m => Math.hypot(m.sx - sx, m.sy - sy) < PORT_MERGE);
+    if (m) { m.ports.push(p); m.n += p.ships.length; m.cvn += p.cvn; m.assumed += p.assumed; }
+    else portMarks.push({ key: p.key, t: 'port', ports: [p], n: p.ships.length, cvn: p.cvn, assumed: p.assumed, x, y, sx, sy, dx: 0, dy: 0 });
+  });
+  // Groups and ships on their own. Units at one place share a spot and stack; spots closer than CLUSTER_R px merge
+  // into a cluster marker, and so does a spot holding several units at world view.
+  const spots = new Map();
+  for (const u of Object.values(V.groups).filter(g => g.ll).concat(V.singles)) {
+    const sk = u.pos.kind === 'transit' ? u.key : 'pl:' + u.pos.place;
+    let s = spots.get(sk);
+    if (!s) { const [x, y] = P0(u.ll); spots.set(sk, s = { units: [], x, y, sx: SX(x), sy: SY(y) }); }
+    s.units.push(u);
+  }
   const clusters = [];
-  const obst = [], labels = []; let selAt = null; // screen-space boxes labels must avoid; label jobs placed after every marker is down
-  if (sg && state.layers.tracks) sg.track.forEach((t, i) => { if (i < sg.track.length - 1 && t[3]) { const p = P([t[0], t[1]]); if (p) obst.push({ x: p[0] - 4, y: p[1] - 16, w: 12 + 5.6 * (t[2] + ' · ' + t[3]).length, h: 20 }); } });
-  shown.filter(g => !isPort(g)).forEach(g => {
-    const p = P(g.pos); if (!p) return;
-    const c = clusters.find(c => Math.hypot(c.x - p[0], c.y - p[1]) < 46);
-    if (c) { c.m.push(g); c.x = (c.x * (c.m.length - 1) + p[0]) / c.m.length; c.y = (c.y * (c.m.length - 1) + p[1]) / c.m.length; }
-    else clusters.push({ x: p[0], y: p[1], m: [g] });
+  for (const s of spots.values()) {
+    const c = clusters.find(c => Math.hypot(c.sx - s.sx, c.sy - s.sy) < CLUSTER_R);
+    if (!c) { clusters.push({ spots: [s], x: s.x, y: s.y, sx: s.sx, sy: s.sy }); continue; }
+    c.spots.push(s); const n = c.spots.length;
+    c.x += (s.x - c.x) / n; c.y += (s.y - c.y) / n; c.sx += (s.sx - c.sx) / n; c.sy += (s.sy - c.sy) / n;
+  }
+  const marks = portMarks.slice();
+  for (const c of clusters) {
+    const members = c.spots.flatMap(s => s.units);
+    if ((c.spots.length > 1 || (members.length > 1 && k < STACK_K)) && !members.some(u => u.key === state.sel)) {
+      marks.push({ key: 'c:' + members.map(u => u.key).join(','), t: 'cluster', members, x: c.x, y: c.y, sx: c.sx, sy: c.sy, dx: 0, dy: 0 });
+      continue;
+    }
+    for (const s of c.spots) {
+      const under = portMarks.some(m => Math.hypot(m.sx - s.sx, m.sy - s.sy) < 8) ? 1 : 0; // a port marker already sits here
+      s.units.forEach((u, i) => { const dy = (i + under) * STACK_DY; marks.push({ key: u.key, t: u.t, u, x: s.x, y: s.y, sx: s.sx, sy: s.sy + dy, dx: 0, dy }); });
+    }
+  }
+
+  const sel = ovMarks.selectAll('g.mk').data(marks, d => d.key);
+  sel.exit().remove();
+  const all = sel.enter().append('g').each(function (d) { this.appendChild(document.createElementNS(SVGNS, 'g')).setAttribute('class', 'sym'); }).merge(sel).order();
+  const obst = [], labels = [];
+  let selMark = null, selNode = null;
+  all.each(function (d) {
+    const isSel = markHasSel(d), dim = !isSel && (!visibleOnMap(d) || !!state.sel);
+    setA(this, 'class', `mk ${d.t}${dim ? ' dimmed' : ''}`);
+    const sym = this.firstChild, html = markHTML(d, isSel);
+    if (sym.__html !== html) { sym.__html = html; sym.innerHTML = html; }
+    const fade = d.u ? fadeOf(d.u.pos) : 1;
+    if (sym.__fade !== fade) { sym.__fade = fade; sym.style.opacity = fade < 1 ? fade.toFixed(2) : ''; }
+    movers.push({ el: this, x: d.x, y: d.y, dx: d.dx, dy: d.dy });
+    const r = markR(d);
+    obst.push({ id: d.key, x: d.sx - r, y: d.sy - r, w: 2 * r, h: 2 * r });
+    const L = labelJob(d, isSel, dim, k);
+    if (L) { L.el = this; L.key = d.key; L.x = d.sx; L.y = d.sy; labels.push(L); } else hideLabel(this);
+    if (isSel) { selNode = this; if (d.t === 'group') selMark = d; }
   });
-  const clustered = new Set();
-  clusters.filter(c => c.m.length > 1 && !c.m.some(g => g.id === state.sel)).forEach((c, ci) => {
-    c.m.forEach(g => clustered.add(g.id));
-    const dim = !c.m.some(visibleOnMap);
-    const cg = mg.append('g').attr('class', 'mk cluster' + (dim ? ' dimmed' : '')).attr('transform', `translate(${c.x},${c.y})`);
-    cg.append('circle').attr('class', 'ring').attr('r', 23).attr('stroke', '#dbe5ef');
-    cg.append('circle').attr('r', 24).attr('fill', 'transparent');
-    cg.append('circle').attr('r', 15).attr('fill', '#0c131b').attr('stroke', '#dbe5ef').attr('stroke-width', 1.5);
-    const kinds = c.m.map(g => g.kind);
-    c.m.forEach((g, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / c.m.length; cg.append('circle').attr('cx', 15 * Math.cos(a)).attr('cy', 15 * Math.sin(a)).attr('r', 3.5).attr('fill', KHEX[g.kind]); });
-    cg.append('text').attr('text-anchor', 'middle').attr('y', 4.5).attr('font-family', 'IBM Plex Mono').attr('font-weight', 600).attr('font-size', 13).attr('fill', '#dbe5ef').text(c.m.length);
-    const id = 'c' + ci; obst.push({ id, x: c.x - 19, y: c.y - 19, w: 38, h: 38 });
-    labels.push({ id, m: cg, x: c.x, y: c.y, r: 19, pri: dim ? 4 : 1, opt: dim,
-      l1: c.m.map(g => g.short.replace(/ (CSG|ARG)$/, '')).join(' · '),
-      l2: `${kinds.filter(k => k === 'CSG').length} CSG · ${kinds.filter(k => k === 'ARG').length} ARG · ${c.m[0].fleet} — tap to expand` });
-    cg.on('pointerenter', e => { if (e.pointerType === 'mouse') showClusterTip(c.m, e); }).on('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); }).on('pointerleave', hideTip)
-      .on('click', e => { e.stopPropagation(); hideTip(); const k = Math.min(14, transform.k * 3); const [px, py] = transform.invert([c.x, c.y]); svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * px, H / 2 - k * py).scale(k)); });
-  });
-  shown.forEach(g => {
-    if (clustered.has(g.id)) return;
-    let p = P(g.pos); if (!p) return;
-    const key = Math.round(g.pos[0] * 2) + ':' + Math.round(g.pos[1] * 2);
-    const n = slot[key] = (slot[key] || 0) + 1;
-    const dy = (n - 1) * 20;
-    const sel = state.sel === g.id, port = isPort(g);
-    const dim = !sel && (!visibleOnMap(g) || !!state.sel);
-    const m = mg.append('g').attr('class', 'mk' + (dim ? ' dimmed' : '')).attr('data-g', g.id).attr('transform', `translate(${p[0]},${p[1] + dy})`);
-    if (g.status === 'deployed') m.append('circle').attr('class', 'ring').attr('r', 19).attr('stroke', KHEX[g.kind]);
-    m.append('circle').attr('r', 22).attr('fill', 'transparent');
-    m.append('g').html(markerSymbol(g, sel));
-    const r = port ? 7 : 12, y = p[1] + dy;
-    obst.push({ id: g.id, x: p[0] - r, y: y - r, w: 2 * r, h: 2 * r });
-    if (!port || k > 2.2 || sel)
-      labels.push({ id: g.id, m, x: p[0], y, r: port ? 7 : 13, pri: sel ? 0 : (port ? 2 : 1) + (dim ? 3 : 0), opt: !sel && (port || dim),
-        l1: g.short, l2: port ? null : `${g.ships.length} ship${g.ships.length > 1 ? 's' : ''} · ${g.fleet}` });
-    if (sel) selAt = [g, [p[0], y]];
-  });
-  if (selAt) drawFormation(selAt[0], selAt[1], obst); // after all markers, so the ring can swing clear of them
+  if (selNode && selNode.nextSibling) selNode.parentNode.appendChild(selNode); // bring the selection to the top
+  drawWaypoints(obst);
+  drawFormation(selMark, obst); // after all markers, so the ring can swing clear of them
   placeLabels(labels, obst);
-  mg.selectAll('.mk:not(.cluster)').on('pointerenter', (e) => { if (e.pointerType === 'mouse') showTip(e.currentTarget.dataset.g, e); })
-    .on('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); })
-    .on('pointerleave', hideTip)
-    .on('click', e => { e.stopPropagation(); selectGroup(e.currentTarget.dataset.g, true); });
-  // bring selected to top
-  mg.selectAll('.mk').filter(function () { return this.dataset.g === state.sel; }).raise();
-  overlay.select('.formation').raise();
+  moveOverlay();
+}
+// The selected group's earlier stops, each with its dates.
+function drawWaypoints(obst) {
+  ovWps.selectAll('*').remove();
+  const g = state.sel && state.sel[0] === 'g' && unitOf(state.sel), tr = g && state.layers.tracks && V.tracks[g.key];
+  if (!tr) return;
+  const pts = tr.pts.filter(p => !p.via);
+  if (g.pos.kind !== 'transit') pts.pop(); // the group's marker sits on the last one
+  const col = KHEX[g.kind] || KHEX.CVN;
+  for (const p of pts) {
+    const [x, y] = projection(p.ll), sx = transform.applyX(x), sy = transform.applyY(y), txt = `${pname(p.place)} · ${ptWhen(p)}`;
+    const w = ovWps.append('g').attr('class', 'wp');
+    w.append('circle').attr('r', 3.5).attr('stroke', col);
+    w.append('text').attr('x', 7).attr('y', -6).text(txt);
+    movers.push({ el: w.node(), x, y, dx: 0, dy: 0 });
+    obst.push({ x: sx - 4, y: sy - 16, w: 12 + 5.6 * txt.length, h: 20 });
+  }
 }
 /* Label placement: greedy, highest priority first. Each label tries spots around its marker (right first, as before),
    then spots further out joined by a leader line, and takes the first one that hits no marker, formation node or
    label already placed. A low-priority label (in port / dimmed) with no clear spot is dropped (its tooltip remains);
-   others take the least-overlapping spot, first trying without their second line. Re-run on every zoom/pan. */
+   others take the least-overlapping spot, first trying without their second line. Re-run when the view settles; the
+   text nodes are kept on their marker and reused. */
 const textWCache = {};
 const textW = (el, cls, s) => textWCache[cls + '|' + s] ??= el.getComputedTextLength();
+const showN = (n, on) => { if (n) { const v = on ? '' : 'none'; if (n.style.display !== v) n.style.display = v; } };
+function hideLabel(el) { showN(el.__t1, false); showN(el.__t2, false); showN(el.__ld, false); }
+function lblText(el, prop, cls, s) {
+  let n = el[prop];
+  if (!n) { n = el[prop] = document.createElementNS(SVGNS, 'text'); n.setAttribute('class', cls); el.appendChild(n); }
+  if (n.textContent !== s) n.textContent = s;
+  showN(n, true);
+  return n;
+}
 function labelBounds() {
   // Keep labels out from under the open inspector (side panel on desktop, bottom sheet on phones).
   if (!state.sel) return [2, 2, W - 2, H - 2];
-  if (matchMedia('(max-width:820px)').matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - MAP_TOP)];
+  if (PHONE.matches) return [2, 2, W - 2, Math.max(80, innerHeight * (1 - SHEET) - 8 - MAP_TOP)];
   return [2, 2, W - INSP_W - 2, H - 2];
 }
 const overlapA = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 function placeLabels(labels, obst) {
   const B = labelBounds(), placed = [];
   if (ZOOM_BOX) obst.push(ZOOM_BOX);
+  if (TL_BOX) obst.push(TL_BOX);
   labels.sort((a, b) => a.pri - b.pri).forEach(L => {
-    const t1 = L.m.append('text').attr('class', 'lbl').text(L.l1);
-    const t2 = L.l2 ? L.m.append('text').attr('class', 'lbl2').text(L.l2) : null;
-    const w1 = textW(t1.node(), 'lbl', L.l1), w2 = t2 ? textW(t2.node(), 'lbl2', L.l2) : 0;
+    const t1 = lblText(L.el, '__t1', 'lbl', L.l1);
+    const t2 = L.l2 ? lblText(L.el, '__t2', 'lbl2', L.l2) : null;
+    if (!t2) showN(L.el.__t2, false);
+    const w1 = textW(t1, 'lbl', L.l1), w2 = t2 ? textW(t2, 'lbl2', L.l2) : 0;
     const inB = L.x >= B[0] && L.x <= B[2] && L.y >= B[1] && L.y <= B[3];
     const cost = b => {
       let o = 0;
       for (const q of placed) o += overlapA(b, q);
-      for (const q of obst) if (q.id !== L.id) o += overlapA(b, q);
+      for (const q of obst) if (q.id !== L.key) o += overlapA(b, q);
       const ob = inB ? b.w * b.h - overlapA(b, { x: B[0], y: B[1], w: B[2] - B[0], h: B[3] - B[1] }) : 0;
       return o + ob * 0.6;
     };
@@ -415,74 +783,109 @@ function placeLabels(labels, obst) {
       [0, 22, 46].forEach((e, ri) => ring(e).forEach(([bx, by, an], ci) => {
         if (best && best.c === 0) return;
         const box = { x: L.x + bx, y: L.y + by, w, h }, c = cost(box);
-        if (!best || c + (ri * 8 + ci) * 0.01 < best.c + best.pen) best = { c, pen: (ri * 8 + ci) * 0.01, bx, by, an, w, h, e, box };
+        if (!best || c + (ri * 8 + ci) * 0.01 < best.c + best.pen) best = { c, pen: (ri * 8 + ci) * 0.01, bx, by, an, w, h, e, box, two };
       }));
       return best;
     };
     let best = tryLines(!!t2);
-    if (best.c > 0 && t2) { const b1 = tryLines(false); if (b1.c < best.c * 0.5) { best = b1; t2.remove(); } }
-    if (best.c > 0 && L.opt) { t1.remove(); if (t2) t2.remove(); return; }
+    if (best.c > 0 && t2) { const b1 = tryLines(false); if (b1.c < best.c * 0.5) best = b1; }
+    if (best.c > 0 && L.opt) return hideLabel(L.el);
+    if (t2 && !best.two) showN(t2, false);
     const { bx, by, an, w, h } = best;
-    const tx = an === 's' ? bx + 1 : an === 'e' ? bx + w - 1 : bx + w / 2, anchor = { s: 'start', e: 'end', m: 'middle' }[an];
-    t1.attr('x', tx).attr('y', by + 12).attr('text-anchor', anchor);
-    if (t2 && t2.node().isConnected) t2.attr('x', tx).attr('y', by + 25).attr('text-anchor', anchor);
+    const tx = String(an === 's' ? bx + 1 : an === 'e' ? bx + w - 1 : bx + w / 2), anchor = { s: 'start', e: 'end', m: 'middle' }[an];
+    setA(t1, 'x', tx); setA(t1, 'y', String(by + 12)); setA(t1, 'text-anchor', anchor);
+    if (best.two) { setA(t2, 'x', tx); setA(t2, 'y', String(by + 25)); setA(t2, 'text-anchor', anchor); }
     if (best.e) {
       // leader from the marker's edge to the nearest point of the label box
       const nx = Math.max(bx, Math.min(0, bx + w)), ny = Math.max(by, Math.min(0, by + h)), len = Math.hypot(nx, ny) || 1;
-      L.m.insert('line', 'text').attr('class', 'leader').attr('x1', nx / len * (L.r + 1)).attr('y1', ny / len * (L.r + 1)).attr('x2', nx).attr('y2', ny);
-    }
+      let ld = L.el.__ld;
+      if (!ld) { ld = L.el.__ld = document.createElementNS(SVGNS, 'line'); ld.setAttribute('class', 'leader'); L.el.insertBefore(ld, t1); }
+      ld.setAttribute('x1', nx / len * (L.r + 1)); ld.setAttribute('y1', ny / len * (L.r + 1)); ld.setAttribute('x2', nx); ld.setAttribute('y2', ny);
+      showN(ld, true);
+    } else showN(L.el.__ld, false);
     placed.push(best.box);
   });
 }
-function drawFormation(g, c, obst) {
-  if (g.ships.length < 2) return;
-  const esc_ = g.ships.filter(([h]) => h !== g.flag);
-  const R = 84, fg = overlay.append('g').attr('class', 'formation');
-  const n = esc_.length;
+// Schematic escort ring around the selected group: its other ships, dashed by how sure their membership is.
+function drawFormation(m, obst) {
+  ovForm.selectAll('*').remove();
+  const g = m && m.u;
+  if (!g || g.members.length < 2) return;
+  const ships = g.members.filter(h => h !== g.flag), n = ships.length, R = 84, c = [m.sx, m.sy];
   const ang = (i, rot) => (rot + (n === 1 ? 180 : 70 + 230 * i / (n - 1))) * Math.PI / 180;
-  // Schematic ring: keep the usual orientation unless an escort node would sit on another group's marker; then
-  // rotate it to the nearest orientation with the least overlap.
-  let rot = 0;
-  if (obst) {
-    const hitAt = r => esc_.reduce((s, _, i) => { const x = c[0] + R * Math.cos(ang(i, r)), y = c[1] + R * Math.sin(ang(i, r)); return s + obst.reduce((t, q) => q.id !== g.id ? t + overlapA({ x: x - 20, y: y - 20, w: 40, h: 54 }, q) : t, 0); }, 0);
-    let best = Infinity;
-    for (const r of [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 180]) { const h = hitAt(r); if (h < best - 1) { best = h; rot = r; } if (!h) break; }
-  }
-  esc_.forEach(([h, conf], i) => {
-    const a = ang(i, rot);
-    const x = c[0] + R * Math.cos(a), y = c[1] + R * Math.sin(a);
-    fg.append('line').attr('class', 'form-line').attr('x1', c[0]).attr('y1', c[1]).attr('x2', x).attr('y2', y);
-    const s = SHIPS[h], col = KHEX[g.kind];
-    if (obst) obst.push({ x: x - 20, y: y - 20, w: 40, h: 58 });
+  // Keep the usual orientation unless an escort node would sit on another marker; then rotate it to the nearest
+  // orientation with the least overlap.
+  let rot = 0, best = Infinity;
+  const hitAt = r => ships.reduce((s, _, i) => { const x = c[0] + R * Math.cos(ang(i, r)), y = c[1] + R * Math.sin(ang(i, r)); return s + obst.reduce((t, q) => q.id !== m.key ? t + overlapA({ x: x - 20, y: y - 20, w: 40, h: 54 }, q) : t, 0); }, 0);
+  for (const r of [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 180]) { const h = hitAt(r); if (h < best - 1) { best = h; rot = r; } if (!h) break; }
+  const fg = ovForm.append('g').attr('class', 'formation'), col = KHEX[g.kind] || KHEX.CVN;
+  movers.push({ el: fg.node(), x: m.x, y: m.y, dx: m.dx, dy: m.dy });
+  ships.forEach((h, i) => {
+    const a = ang(i, rot), x = R * Math.cos(a), y = R * Math.sin(a), conf = V.st.ships[h].groupConf || 'reported';
+    fg.append('line').attr('class', 'form-line').attr('x2', x).attr('y2', y);
+    obst.push({ x: c[0] + x - 20, y: c[1] + y - 20, w: 40, h: 58 });
     const node = fg.append('g').attr('class', 'fnode').attr('transform', `translate(${x},${y})`).attr('data-s', h);
     node.append('circle').attr('class', 'bg').attr('r', 19).attr('stroke', col)
       .attr('stroke-dasharray', conf === 'reported' ? '4 3' : conf === 'unconfirmed' ? '1.5 3' : null).attr('stroke-opacity', conf === 'unconfirmed' ? .6 : 1);
-    node.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-family', 'IBM Plex Mono').attr('font-size', 10).attr('font-weight', 600).attr('fill', col).text(s.type);
+    node.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-family', 'IBM Plex Mono').attr('font-size', 10).attr('font-weight', 600).attr('fill', col).text(shipType(h));
     node.append('text').attr('text-anchor', 'middle').attr('y', 33).attr('class', 'lbl2').style('font-size', '10px').style('fill', '#b8c6d4').text(h);
-    node.on('click', e => { e.stopPropagation(); openShip(h); })
-      .on('pointerenter', e => { if (e.pointerType === 'mouse') showShipTip(h, e); })
-      .on('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); }).on('pointerleave', hideTip);
   });
 }
+// One set of listeners for every marker, including ones a later layout adds.
+overlay.on('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const m = e.target.closest('.mk,.fnode'); if (!m || m.contains(e.relatedTarget)) return;
+  if (m.classList.contains('fnode')) showShipTip(m.dataset.s, e); else showMarkTip(m.__data__, e);
+}).on('pointermove', e => { if (e.pointerType === 'mouse' && tip.classList.contains('on')) moveTip(e); })
+  .on('pointerout', e => { const m = e.target.closest('.mk,.fnode'); if (m && !m.contains(e.relatedTarget)) hideTip(); })
+  .on('click', e => {
+    const f = e.target.closest('.fnode'); if (f) { e.stopPropagation(); return openShip(f.dataset.s); }
+    const m = e.target.closest('.mk'); if (!m) return;
+    e.stopPropagation(); hideTip();
+    const d = m.__data__;
+    if (d.t === 'cluster') { const k = Math.min(14, transform.k * 3), [px, py] = [d.x, d.y]; return svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * px, H / 2 - k * py).scale(k)); }
+    if (d.t === 'port') return select(d.key, { portSet: d.ports.map(p => p.id) });
+    if (d.u.t === 'ship') return openShip(d.u.id);
+    select(d.key);
+  });
 
 /* ---------------- tooltip ---------------- */
 const tip = $('#tip');
-function showTip(id, e) {
-  const g = GBY[id];
-  tip.innerHTML = `<div class="t1"><span class="badge b-${g.kind}">${g.kind}</span>${esc(g.name)}</div>
-    <div class="t2">${esc(g.place)}</div>
-    ${g.desig ? `<div class="t2" style="color:var(--dim)">${esc(g.desig)}</div>` : ''}
-    <div class="hulls">${g.ships.map(([h]) => `<span>${h}</span>`).join('')}</div>
-    <div class="t3"><span>${STATUS_LBL[g.status]}</span><span>as of ${g.asOf.slice(5).replace('-', '/')}</span></div>`;
+const posWhen = pos => { const e = posEv(pos); return pos.kind === 'at' && e ? `as of ${dm(last(e.until || e.at))}` : howOf(pos); };
+function showMarkTip(d, e) {
+  if (d.t === 'cluster') return showClusterTip(d.members, e);
+  if (d.t === 'port') return showPortTip(d, e);
+  const u = d.u;
+  if (u.t === 'ship') return showShipTip(u.id, e, true);
+  tip.innerHTML = `<div class="t1"><span class="badge b-${esc(u.kind)}">${esc(u.kind)}</span>${esc(u.name)}</div>
+    <div class="t2">${esc(whereOf(u.pos, true))}</div>
+    ${u.meta.desig ? `<div class="t2" style="color:var(--dim)">${esc(u.meta.desig)}</div>` : ''}
+    <div class="hulls">${u.members.map(h => `<span>${h}</span>`).join('')}</div>
+    <div class="t3"><span>${STATUS_LBL[u.status] || 'Status not reported'}</span><span>${esc(posWhen(u.pos))}</span></div>`;
+  tip.classList.add('on'); moveTip(e);
+}
+function showPortTip(d, e) {
+  const ships = d.ports.flatMap(p => p.ships), byT = {};
+  ships.forEach(h => { const t = shipType(h); byT[t] = (byT[t] || 0) + 1; });
+  const rep = d.n - d.assumed;
+  tip.innerHTML = `<div class="t1"><span class="badge b-PORT">${d.n}</span>${esc(d.ports.map(p => p.name).join(' · '))}</div>
+    <div class="t2">${rep ? `${rep} reported here, ${d.assumed} assumed at home port` : `${d.n} ship${d.n > 1 ? 's' : ''} assumed at home port: no reports place ${d.n > 1 ? 'them' : 'it'} elsewhere`}</div>
+    <div class="hulls">${Object.entries(byT).sort((a, b) => typeRank(a[0]) - typeRank(b[0])).map(([t, n]) => `<span>${n} ${esc(t)}</span>`).join('')}</div>
+    <div class="t3"><span>In port</span><span>click to list</span></div>`;
   tip.classList.add('on'); moveTip(e);
 }
 function showClusterTip(m, e) {
-  tip.innerHTML = `<div class="t1">${m.length} groups in proximity</div>` + m.map(g => `<div class="t2" style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="badge b-${g.kind}">${g.kind}</span><span style="color:var(--text)">${esc(g.name)}</span></div>`).join('') + `<div class="t3"><span>${m.reduce((s, g) => s + g.ships.length, 0)} ships total</span><span>click to expand</span></div>`;
+  tip.innerHTML = `<div class="t1">${m.length} in proximity</div>` + m.map(u => `<div class="t2" style="display:flex;gap:8px;align-items:center;margin-top:6px"><span class="badge b-${u.t === 'group' ? esc(u.kind) : u.kind === 'SHIP' ? 'SHIP' : u.kind}">${esc(u.t === 'group' ? u.kind : u.type)}</span><span style="color:var(--text)">${esc(u.t === 'group' ? u.name : shipName(u.id))}</span></div>`).join('')
+    + `<div class="t3"><span>${m.reduce((s, u) => s + (u.t === 'group' ? u.members.length : 1), 0)} ships total</span><span>click to expand</span></div>`;
   tip.classList.add('on'); moveTip(e);
 }
-function showShipTip(h, e) {
-  const s = SHIPS[h];
-  tip.innerHTML = `<div style="border-radius:7px;overflow:hidden;height:70px;margin:-2px -2px 8px">${photoHTML(h)}</div><div class="t1">${esc(s.name)}</div><div class="t2">${h} · ${esc(s.cls)}</div><div class="t3"><span>Comm. ${s.comm || '—'}</span><span>crew ~${s.crew.toLocaleString()}</span></div>`;
+function showShipTip(h, e, withWhere) {
+  const s = SHIPS[h], r = ROSTER[h], st = V.st.ships[h];
+  const where = withWhere ? `<div class="t2">${esc(whereOf(st.pos, true))}</div>` : '';
+  const foot = withWhere ? `<div class="t3"><span>${STATUS_LBL[st.status] || 'Status not reported'}</span><span>${esc(posWhen(st.pos))}</span></div>` : '';
+  tip.innerHTML = s
+    ? `<div style="border-radius:7px;overflow:hidden;height:70px;margin:-2px -2px 8px">${photoHTML(h)}</div><div class="t1">${esc(s.name)}</div><div class="t2">${h} · ${esc(s.cls)}</div>${where}${foot || `<div class="t3"><span>Comm. ${s.comm || '—'}</span><span>crew ~${s.crew.toLocaleString()}</span></div>`}`
+    : `<div class="t1">${badgeFor(h)}${esc(shipName(h))}</div><div class="t2">${h} · ${esc(r?.cls || typeLabel(shipType(h)))}</div>${where}${foot || `<div class="t3"><span>${esc(typeLabel(shipType(h)))}</span><span>Comm. ${r?.commissioned ? r.commissioned.slice(0, 4) : '—'}</span></div>`}`;
   tip.classList.add('on'); moveTip(e);
 }
 function moveTip(e) {
@@ -497,50 +900,96 @@ function hideTip() { tip.classList.remove('on'); }
 
 /* ---------------- inspector ---------------- */
 const insp = $('#insp');
-function groupView(g) {
-  const age = daysOld(g.asOf);
-  const ll = `${Math.abs(g.pos[1]).toFixed(1)}°${g.pos[1] >= 0 ? 'N' : 'S'} ${Math.abs(g.pos[0]).toFixed(1)}°${g.pos[0] >= 0 ? 'E' : 'W'}`;
+const X_BTN = `<button class="x" data-act="close" aria-label="Close">✕</button>`;
+const backBtn = lbl => `<button class="back" data-act="back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>${esc(lbl)}</button>`;
+const llText = ll => `${Math.abs(ll[1]).toFixed(1)}°${ll[1] >= 0 ? 'N' : 'S'} ${Math.abs(ll[0]).toFixed(1)}°${ll[0] >= 0 ? 'E' : 'W'}`;
+// Where something is on the map's date, and how we know.
+function locBox(pos) {
+  const e = posEv(pos);
+  let a = '', c = '', a2 = '';
+  if (pos.kind === 'transit') { const [p, q] = pos.ev; a = `${whenLabel(p)} → ${whenLabel(q)}`; c = 'Position estimated between sightings'; a2 = 'in transit'; }
+  else if (pos.kind === 'assumed') { c = 'Assumed at home port: no reports'; a2 = 'assumed'; }
+  else if (pos.kind === 'unknown') c = 'No home port in the NVR and no reports';
+  else { a = e ? whenLabel(e) : ''; c = `${llText(pos.ll)} (approx.)`; a2 = pos.kind === 'stale' ? howOf(pos) : pos.inferred ? 'between sightings' : 'reported'; }
+  return `<div class="locbox"><div class="p">${esc(whereOf(pos, true))}</div><div class="a">${esc(a)}</div><div class="c">${esc(c)}</div><div class="a">${esc(a2)}</div></div>`;
+}
+const srcList = list => (list.length ? `<div class="h5"><span>Sources</span></div><div class="srcs">${srcLinks(list)}</div>` : '');
+// Air wings are keyed by group id or hull; some (v1 single-carrier ids like 'nimitz') only by hull.
+function wingsOfGroup(g) {
+  const out = wingsFor('group', g.id), ids = new Set(out.map(w => w[0]));
+  for (const h of g.members) for (const w of wingsFor('hull', h)) if (!ids.has(w[0]) && w[1].group && !LGROUPS[w[1].group]) { ids.add(w[0]); out.push(w); }
+  return out;
+}
+const THUMB_TYPES = new Set(['CVN', 'LHD', 'LPD', 'LSD', 'CG', 'DDG']);
+const thumbHTML = h => (SHIPS[h] ? photoHTML(h, { thumb: true }) : THUMB_TYPES.has(shipType(h)) ? silhouette(shipType(h), h, { thumb: true }) : `<span class="tt">${esc(shipType(h))}</span>`);
+function groupView(gid) {
+  const g = V.groups[gid], meta = LGROUPS[gid] || {};
+  if (!g) return `
+  <div class="ihead">
+    <div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge b-${esc(meta.kind)}">${esc(meta.kind)}</span></div>
+      <div class="ititle">${esc(meta.name || gid)}</div>${meta.desig ? `<div class="isub">${esc(meta.desig)}</div>` : ''}</div>
+    ${X_BTN}
+  </div>
+  <div class="ibody"><div class="empty" style="margin-top:14px">No ships sail with this group on ${dmy(state.date)}${state.asOf ? `, as believed on ${recLabel(state.asOf)}` : ''}. Move the date to see it.</div></div>`;
+  const evs = eventsFor(g, V.D), note = noteOf(evs, g.pos), tr = V.tracks[g.key];
+  const fc = believed().forecasts.filter(e => e.group === gid && LOG.hi(e.at) >= V.D);
+  const stops = tr ? tr.pts.filter(p => !p.via) : [];
   return `
   <div class="ihead">
     <div style="flex:1;min-width:0">
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge b-${g.kind}">${g.kind}</span><span class="status st-${g.status}"><i></i>${STATUS_LBL[g.status]}</span></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge b-${esc(g.kind)}">${esc(g.kind)}</span>${g.status ? `<span class="status st-${g.status}"><i></i>${STATUS_LBL[g.status]}</span>` : ''}</div>
       <div class="ititle">${esc(g.name)}</div>
-      ${g.desig ? `<div class="isub">${esc(g.desig)} · ${esc(g.fleet)}</div>` : `<div class="isub">${esc(g.fleet)}</div>`}
+      <div class="isub">${[meta.desig, g.fleet].filter(Boolean).map(esc).join(' · ')}</div>
     </div>
-    <button class="x" data-act="close" aria-label="Close">✕</button>
+    ${X_BTN}
   </div>
   <div class="ibody">
-    <div class="locbox"><div class="p">${esc(g.place)}</div><div class="a">${g.asOf.slice(5).replace('-', '/')}/${g.asOf.slice(2, 4)}</div><div class="c">${ll} (approx.)</div><div class="a">${age <= 0 ? 'snapshot' : age + ' days before snapshot'}</div></div>
-    <p class="note">${esc(g.note)}</p>
-    ${g.embarked ? `<div class="h5"><span>Embarked</span></div><dl class="kv"><dt>Units</dt><dd>${esc(g.embarked)}</dd>${g.personnel && g.personnel !== '—' ? `<dt>Personnel</dt><dd>${esc(g.personnel)}</dd>` : ''}</dl>` : ''}
-    ${(() => { const wings = wingsFor('group', g.id); const wingIds = new Set(wings.map(w => w[0]));
-      const ppl = Object.entries(FLAG_PEOPLE).filter(([, p]) => p.group === g.id && !(p.role === 'cvw' && wingIds.has(p.wing))).sort(byRole);
+    ${locBox(g.pos)}
+    ${note ? `<p class="note">${esc(note)}</p>` : ''}
+    ${meta.embarked ? `<div class="h5"><span>Embarked</span></div><dl class="kv"><dt>Units</dt><dd>${esc(meta.embarked)}</dd>${meta.personnel && meta.personnel !== '—' ? `<dt>Personnel</dt><dd>${esc(meta.personnel)}</dd>` : ''}</dl>` : ''}
+    ${(() => { const wings = wingsOfGroup(g); const wingIds = new Set(wings.map(w => w[0]));
+      const ppl = Object.entries(FLAG_PEOPLE).filter(([, p]) => p.group === gid && !(p.role === 'cvw' && wingIds.has(p.wing))).sort(byRole);
       return (ppl.length ? `<div class="h5"><span>Leadership</span><span>${ppl.length}</span></div>${ppl.map(([id, p]) => personCard(id, p)).join('')}` : '')
         + (wings.length ? `<div class="h5"><span>${wings.some(w => w[1].kind === 'ACE') ? 'Aviation' : 'Air wing'}</span><span>${(n => n ? n + ' sqns' : '')(wings.reduce((s, w) => s + (w[1].squadrons || []).length, 0))}</span></div>${wings.map(([id, w]) => wingHTML(id, w)).join('')}` : ''); })()}
-    <div class="h5"><span>${g.ships.length > 1 ? 'Composition' : 'Unit'}</span><span>${g.ships.length} ship${g.ships.length > 1 ? 's' : ''}</span></div>
-    ${g.ships.map(([h, conf]) => { const s = SHIPS[h]; const ra = miniRack(h);
-      return `<div class="scard" data-s="${h}"><div class="thumb">${photoHTML(h, { thumb: true })}</div>
-      <div style="min-width:0"><div class="n">${esc(s.name.replace('USS ', ''))}</div><div class="s">${h} · ${TYPES[s.type].label}</div></div>
-      <div class="r"><span class="conf ${conf}">${conf}</span>${ra ? `<div class="minirack">${ra}</div>` : ''}</div></div>`; }).join('')}
-    ${g.track.length > 1 ? `<div class="h5"><span>Movement log</span><span>${g.track.length} pts</span></div><div class="log">${g.track.filter(t => t[3]).map(t => `<div><span>${esc(t[2])}</span><span class="d">${esc(t[3])}</span></div>`).join('')}</div>` : ''}
-    <div class="h5"><span>Sources</span></div>
-    <div class="srcs">${g.sources.map(s => `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)} ↗</a>`).join('')}</div>
+    <div class="h5"><span>${g.members.length > 1 ? 'Composition' : 'Unit'}</span><span>${g.members.length} ship${g.members.length > 1 ? 's' : ''}</span></div>
+    ${g.members.map(h => { const ms = V.st.ships[h], conf = ms.groupConf || 'reported', ra = SHIPS[h] ? miniRack(h) : '';
+      return `<div class="scard" data-s="${h}"><div class="thumb">${thumbHTML(h)}</div>
+      <div style="min-width:0"><div class="n">${esc(shortName(h))}</div><div class="s">${h} · ${esc(typeLabel(shipType(h)))}</div></div>
+      <div class="r"><span class="conf ${esc(conf)}"${ms.groupUncertain ? ' title="Joined within a window of dates that includes this one"' : ''}>${esc(conf)}${ms.groupUncertain ? '?' : ''}</span>${ra ? `<div class="minirack">${ra}</div>` : ''}</div></div>`; }).join('')}
+    ${stops.length > 1 || g.pos.kind === 'transit' ? `<div class="h5"><span>Movement log</span><span>${stops.length} stop${stops.length === 1 ? '' : 's'}</span></div><div class="log">${stops.map(p => `<div><span>${esc(pname(p.place))}${p.evs[p.evs.length - 1].detail ? ` · ${esc(p.evs[p.evs.length - 1].detail)}` : ''}</span><span class="d">${esc(ptWhen(p))}</span></div>`).join('')}${g.pos.kind === 'transit' ? `<div><span>In transit to ${esc(pname(g.pos.to))}</span><span class="d">${dm(state.date)}</span></div>` : ''}</div>` : ''}
+    ${fc.length ? `<div class="h5"><span>Expected</span><span>forecast</span></div><div class="log fc">${fc.map(e => `<div><span>${esc(e.place ? pname(e.place) : STATUS_LBL[e.status] || e.type)}${e.detail ? ` · ${esc(e.detail)}` : ''} <span class="conf ${esc(e.conf)}">${esc(e.conf)}</span></span><span class="d">${esc(whenLabel(e))}</span></div>`).join('')}</div>` : ''}
+    ${srcList(sourcesOf(evs))}
   </div>`;
 }
+function ctxLabel() {
+  const s = state.sel;
+  if (!s || s[0] === 's') return null;
+  if (s === 'u') return 'No known position';
+  if (s[0] === 'g') return V.groups[s.slice(2)]?.short || LGROUPS[s.slice(2)]?.short || s.slice(2);
+  const ids = state.portSet && state.portSet.length > 1 ? state.portSet : [s.slice(2)];
+  return pname(ids[0]) + (ids.length > 1 ? ` +${ids.length - 1}` : '');
+}
+// Where the ship is on the map's date, with the latest note from its own events.
+function shipWhere(h) {
+  const s = V.st.ships[h], evs = eventsFor({ t: 'ship', id: h }, V.D), note = noteOf(evs, s.pos);
+  return { s, evs, html: `<div class="h5"><span>Position on ${dmy(state.date)}</span><span>${STATUS_LBL[s.status] ? esc(STATUS_LBL[s.status]) + (s.statusDetail ? ' · ' + esc(s.statusDetail) : '') : ''}</span></div>
+    ${locBox(s.pos)}${note ? `<p class="note">${esc(note)}</p>` : ''}` };
+}
 function shipView(h) {
-  const s = SHIPS[h], g = GBY[state.sel] || GBY[shipGroup[h]];
-  const conf = (g.ships.find(x => x[0] === h) || [])[1] || 'confirmed';
+  if (!SHIPS[h]) return rosterView(h);
+  const s = SHIPS[h], ms = V.st.ships[h], g = ms.group && V.groups[ms.group], back = ctxLabel();
+  const conf = g ? ms.groupConf || 'reported' : null;
   const awards = s.honors.map((x, i) => [x, i]).filter(([x]) => x.kind === 'award');
   const acts = s.honors.map((x, i) => [x, i]).filter(([x]) => x.kind === 'action');
-  const age = s.comm ? SNAPD.getUTCFullYear() - s.comm : null;
+  const age = s.comm ? +state.date.slice(0, 4) - s.comm : null;
   const hasUser = !!userPhoto(h), sp = !hasUser && shipPhoto(h);
   const co = Object.entries(CO_PEOPLE).find(([, p]) => p.hull === h);
-  const wings = wingsFor('hull', h);
+  const wings = wingsFor('hull', h), wh = shipWhere(h);
   return `
   <div class="ihead">
-    <button class="back" data-act="back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>${esc(g.short)}</button>
+    ${back ? backBtn(back) : ''}
     <div style="flex:1"></div>
-    <button class="x" data-act="close" aria-label="Close">✕</button>
+    ${X_BTN}
   </div>
   <div class="ibody">
     <div class="photo" id="photo">${photoHTML(h)}
@@ -552,7 +1001,7 @@ function shipView(h) {
     ${sp ? `<div class="pcred">${sp.caption ? esc(sp.caption) + ' · ' : ''}<a href="${esc(sp.source)}" target="_blank" rel="noopener">${esc(sp.credit)}</a></div>` : ''}
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
       <div><div class="ititle">${esc(s.name)}</div><div class="hullno" style="margin-top:4px">${h} · ${esc(s.cls)}${s.nick ? ' · ' + esc(s.nick) : ''}</div></div>
-      <span class="conf ${conf}" style="margin-top:4px" title="Membership in ${esc(g.short)}">${conf}</span>
+      ${conf ? `<span class="conf ${esc(conf)}" style="margin-top:4px" title="Membership in ${esc(g.short)}">${esc(conf)}</span>` : ''}
     </div>
     <div class="grid4">
       <div class="cell"><div class="k">Commissioned</div><div class="v">${s.comm || '—'}</div><div class="s">${esc(s.commDate)}</div></div>
@@ -563,6 +1012,7 @@ function shipView(h) {
         return `<div class="cell"><div class="k">${esc(s.embarkLbl)}</div><div class="v" style="${short ? '' : 'font-size:14px;padding-top:4px'}">${esc(num)}</div><div class="s">${unit ? esc(unit) + ' embarked' : 'embarked'}</div></div>`; })()}
     </div>
     ${s.home ? `<dl class="kv" style="margin-top:12px"><dt>Homeport</dt><dd>${esc(s.home)}</dd>${s.embark && age != null ? `<dt>Service</dt><dd>${age} years in commission</dd>` : ''}</dl>` : ''}
+    ${wh.html}
     ${co ? `<div class="h5"><span>Commanding officer</span></div>${personCard(co[0], co[1])}` : ''}
     ${wings.length ? `<div class="h5"><span>${wings.some(w => w[1].kind === 'ACE') ? 'Embarked aviation' : 'Air wing'}</span></div>${wings.map(([id, w]) => wingHTML(id, w)).join('')}` : ''}
     <div class="h5"><span>Unit awards</span><span>${awards.length || ''}</span></div>
@@ -571,11 +1021,76 @@ function shipView(h) {
       : `<div class="empty">No unit awards in this curated ledger yet. Official records live in the Navy Department Awards Web Service (NDAWS).</div>`}
     <div class="h5"><span>Notable actions</span><span>${acts.length || ''}</span></div>
     ${acts.length ? `<div class="acts">${acts.map(([x, i]) => `<button class="act" data-h="${h}" data-i="${i}"><span class="y">${esc(x.date.match(/\d{4}/g)?.[0] || '')}</span><span class="tt">${esc(x.title)}</span></button>`).join('')}</div>` : `<div class="empty">Nothing logged yet for this hull.</div>`}
+    ${srcList(sourcesOf(wh.evs))}
+  </div>`;
+}
+// A ship without a curated profile: what the Naval Vessel Register says, and where the log puts it.
+function rosterView(h) {
+  const r = ROSTER[h] || {}, ms = V.st.ships[h], g = ms.group && V.groups[ms.group], back = ctxLabel(), wh = shipWhere(h);
+  const home = ms.home ? pname(ms.home) : r.homeport ? titleCase(r.homeport) : null;
+  const nvr = r.nvr ? [{ t: `Naval Vessel Register — ${titleCase(r.nvrName || r.name)} (record updated ${dmy(r.nvr.updated)})`, u: `https://www.nvr.navy.mil/nvr/getHull.htm?shipId=${r.nvr.id}` }] : [];
+  return `
+  <div class="ihead">
+    ${back ? backBtn(back) : ''}
+    <div style="flex:1"></div>
+    ${X_BTN}
+  </div>
+  <div class="ibody">
+    <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><div class="ititle">${esc(r.name || h)}</div><div class="hullno" style="margin-top:4px">${h}${r.cls ? ' · ' + esc(r.cls) : ''}</div></div>
+      ${g ? `<span class="conf ${esc(ms.groupConf || 'reported')}" style="margin-top:4px" title="Membership in ${esc(g.short)}">${esc(ms.groupConf || 'reported')}</span>` : ''}
+    </div>
+    <div class="grid4">
+      <div class="cell"><div class="k">Commissioned</div><div class="v">${r.commissioned ? r.commissioned.slice(0, 4) : '—'}</div><div class="s">${r.commissioned ? dmy(r.commissioned) : 'not listed'}</div></div>
+      <div class="cell"><div class="k">Type</div><div class="v">${esc(r.type || shipType(h))}</div><div class="s">${esc(TYPES[r.type]?.label || '')}</div></div>
+      <div class="cell"><div class="k">Home port</div><div class="v" style="font-size:14px;padding-top:4px">${esc(home || '—')}</div><div class="s">${home ? (ms.homeFromNvr ? 'per the NVR' : 'per the log') : 'not in the NVR'}</div></div>
+    </div>
+    <dl class="kv" style="margin-top:12px"><dt>Type</dt><dd>${esc(TYPE_NAMES[r.type] || r.type || '—')}</dd>${r.fleet ? `<dt>Fleet</dt><dd>${esc(titleCase(r.fleet))}</dd>` : ''}${r.status ? `<dt>NVR status</dt><dd>${esc(r.status)}</dd>` : ''}</dl>
+    ${wh.html}
+    ${srcList(nvr.concat(sourcesOf(wh.evs)))}
+  </div>`;
+}
+// The ships in a port (or in the ports that shared the clicked marker), reported ones first.
+const posTag = pos => (pos.kind === 'assumed' ? ['assumed', 'assumed'] : pos.kind === 'stale' ? ['stale', `seen ${pos.age}d ago`] : ['at', 'reported']);
+const shipRow = h => { const pos = V.st.ships[h].pos, [cls, txt] = posTag(pos); return `<div class="prow" data-s="${h}"><span class="ty">${esc(shipType(h))}</span><span class="nm">${esc(shortName(h))}</span><span class="hl">${h}</span>${pos.kind === 'unknown' ? '' : `<span class="tag ${cls}">${esc(txt)}</span>`}</div>`; };
+function portView(id) {
+  const ids = state.portSet && state.portSet.includes(id) ? state.portSet : [id];
+  const ports = ids.map(i => V.ports[i] || { id: i, name: pname(i), ships: [], assumed: 0, cvn: 0 });
+  const n = ports.reduce((s, p) => s + p.ships.length, 0), rep = n - ports.reduce((s, p) => s + p.assumed, 0);
+  const order = list => list.slice().sort((a, b) => (V.st.ships[a].pos.kind === 'assumed') - (V.st.ships[b].pos.kind === 'assumed') || byType(a, b));
+  return `
+  <div class="ihead">
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge b-PORT">PORT</span><span class="status st-inport"><i></i>${n} ship${n === 1 ? '' : 's'}</span></div>
+      <div class="ititle">${esc(ports[0].name)}${ports.length > 1 ? ` <span style="color:var(--muted);font-weight:500">and ${ports.length - 1} nearby</span>` : ''}</div>
+      <div class="isub">${esc(fleetArea(PLACES[id].ll))} · in port on ${dmy(state.date)}</div>
+    </div>
+    ${X_BTN}
+  </div>
+  <div class="ibody">
+    <p class="note">${rep ? `${rep} reported here. ` : ''}${n - rep ? `${n - rep} assumed at their home port: the log has no report placing them anywhere else, so the map keeps them at the home port the Naval Vessel Register gives.` : ''}${n ? '' : 'No ships here on this date.'}</p>
+    ${ports.map(p => `${ports.length > 1 ? `<div class="h5"><span>${esc(p.name)}</span><span>${p.ships.length}</span></div>` : '<div style="height:10px"></div>'}<div class="plist">${order(p.ships).map(shipRow).join('')}</div>`).join('')}
+  </div>`;
+}
+function unknownView() {
+  const n = V.unknown.length;
+  return `
+  <div class="ihead">
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge b-PORT">?</span></div>
+      <div class="ititle">No known position</div>
+      <div class="isub">${n} ship${n === 1 ? '' : 's'} on ${dmy(state.date)}</div>
+    </div>
+    ${X_BTN}
+  </div>
+  <div class="ibody">
+    <p class="note">These ships have no home port in the Naval Vessel Register and no report in the log, so the map can't place them. They're still counted, and search finds them.</p>
+    <div style="height:10px"></div><div class="plist">${V.unknown.map(shipRow).join('')}</div>
   </div>`;
 }
 function personView(id) {
   const p = PEOPLE[id];
-  const backTo = state.ship ? SHIPS[state.ship].name.replace('USS ', '') : GBY[state.sel].short;
+  const backTo = state.ship ? shortName(state.ship) : ctxLabel() || '';
   return `
   <div class="ihead">
     <button class="back" data-act="back"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>${esc(backTo)}</button>
@@ -592,11 +1107,15 @@ function personView(id) {
     <div class="srcs">${srcLinks(p.src)}</div>
   </div>`;
 }
-function renderInspector() {
-  if (!state.sel) { insp.classList.remove('open'); return; }
-  insp.innerHTML = state.person && PEOPLE[state.person] ? personView(state.person) : state.ship ? shipView(state.ship) : groupView(GBY[state.sel]);
+// keepScroll: a date change re-renders the open inspector in place.
+function renderInspector(keepScroll) {
+  if (!V || (!state.sel && !state.ship)) { insp.classList.remove('open'); return; }
+  const body = insp.querySelector('.ibody'), top = keepScroll && body ? body.scrollTop : 0;
+  const s = state.sel || '';
+  insp.innerHTML = state.person && PEOPLE[state.person] ? personView(state.person) : state.ship ? shipView(state.ship)
+    : s[0] === 'g' ? groupView(s.slice(2)) : s[0] === 'p' ? portView(s.slice(2)) : unknownView();
   insp.classList.add('open');
-  insp.querySelector('.ibody').scrollTop = 0;
+  insp.querySelector('.ibody').scrollTop = top;
   const pf = insp.querySelector('#pfile'); if (pf) pf.addEventListener('change', e => e.target.files[0] && setPhoto(state.ship, e.target.files[0]));
   const ph = insp.querySelector('#photo');
   if (ph) {
@@ -649,52 +1168,103 @@ pop.addEventListener('pointerenter', () => clearTimeout(popTimer));
 
 /* ---------------- navigation ---------------- */
 const SHEET = 0.62; // must match #insp height in the phone media query
-function flyTo(g) {
-  const p = projection(g.pos); if (!p) return;
-  const k = isPort(g) ? 4 : g.ships.length > 1 ? 3.4 : 3;
+function flyTo(ll, k) {
+  const p = projection(ll); if (!p) return;
   const vw = W - INSP_W;
   // On phones the inspector is a bottom sheet: centre in the strip of map still visible above it.
   let vh = H;
-  if (matchMedia('(max-width:820px)').matches) vh = Math.max(80, Math.min(H, innerHeight * (1 - SHEET) - 8 - MAP_TOP));
+  if (PHONE.matches) vh = Math.max(80, Math.min(H, innerHeight * (1 - SHEET) - 8 - MAP_TOP));
   const t = d3.zoomIdentity.translate(vw / 2 - k * p[0], vh / 2 - k * p[1]).scale(k);
   svg.transition().duration(850).ease(d3.easeCubicInOut).call(zoom.transform, t);
 }
-function selectGroup(id, fly = true) {
-  closePop(); state.sel = id; state.ship = null; state.person = null;
-  if (id && state.layers.home === false && isPort(GBY[id])) {}
-  renderList(); renderInspector(); highlightTrack(); placeOverlay();
-  if (id && fly) flyTo(GBY[id]);
+function flyToKey(key) {
+  const u = unitOf(key); if (!u || !u.ll) return;
+  flyTo(u.ll, key[0] === 'p' ? 4 : key[0] === 'g' && u.members.length > 1 ? 3.4 : 3);
+}
+// The ports that share a marker with port `id` at zoom k (the zoom flyTo uses for a port), `id` first, so a port picked
+// from the list or a link lists the same ships as the marker it lights up.
+function portsNear(id, k = 4) {
+  const p0 = projection(PLACES[id].ll);
+  return [id].concat(Object.values(V.ports).filter(p => p.id !== id && Math.hypot(...projection(p.ll).map((v, i) => v - p0[i])) * k < PORT_MERGE)
+    .sort((a, b) => b.ships.length - a.ships.length).map(p => p.id));
+}
+// Select a group ('g:id'), a port ('p:id'), a ship on its own ('s:hull') or the ships with no known position ('u').
+function select(key, { fly = true, portSet = null } = {}) {
+  closePop(); state.sel = key; state.ship = key && key[0] === 's' ? key.slice(2) : null; state.person = null;
+  state.portSet = key && key[0] === 'p' ? portSet || portsNear(key.slice(2)) : null;
+  renderList(); renderInspector(); highlightTrack(); layoutOverlay();
+  if (key && fly) flyToKey(key);
   setHash();
 }
+// Open a ship in whatever holds it on the map's date: its group, its port, itself at sea, or the unknown list.
 function openShip(h) {
-  if (!SHIPS[h] || !GBY[shipGroup[h]]) return; // group-less hull: nothing to show it in
+  if (!ROSTER[h] && !SHIPS[h]) return;
   closePop();
-  if (!state.sel || !GBY[state.sel].ships.some(x => x[0] === h)) { state.sel = shipGroup[h]; renderList(); highlightTrack(); placeOverlay(); flyTo(GBY[state.sel]); }
-  state.ship = h; state.person = null; renderInspector(); setHash();
+  const ctx = V.where[h] || 'u';
+  const inSet = ctx[0] === 'p' && state.sel && state.sel[0] === 'p' && state.portSet && state.portSet.includes(ctx.slice(2));
+  if (state.sel !== ctx && !inSet) { state.sel = ctx; state.portSet = ctx[0] === 'p' ? portsNear(ctx.slice(2)) : null; renderList(); highlightTrack(); layoutOverlay(); flyToKey(ctx); }
+  state.ship = h; state.person = null; renderList(); renderInspector(); setHash();
 }
 function openPerson(id) {
   const p = PEOPLE[id]; if (!p) return;
-  if (p.hull ? !GBY[shipGroup[p.hull]] : !GBY[p.group]) return; // unassigned hull / no group
-  if (p.hull) openShip(p.hull); else if (p.group && p.group !== state.sel) selectGroup(p.group, true); else if (state.ship) { state.ship = null; }
+  if (p.hull) openShip(p.hull); else if (p.group && 'g:' + p.group !== state.sel) select('g:' + p.group); else if (state.ship) { state.ship = null; }
   closePop(); state.person = id; renderInspector();
 }
-function closeAll() { state.sel = null; state.ship = null; state.person = null; closePop(); renderList(); renderInspector(); highlightTrack(); placeOverlay(); setHash(); }
-function setHash() {
-  const hsh = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
-  try { history.replaceState(null, '', hsh ? '#' + hsh : location.pathname + location.search); } catch (e) { location.hash = hsh; }
+function closeAll() { state.sel = null; state.ship = null; state.person = null; state.portSet = null; closePop(); renderList(); renderInspector(); highlightTrack(); layoutOverlay(); setHash(); }
+function back() {
+  closePop();
+  if (state.person) state.person = null;
+  else if (state.ship && state.sel && state.sel[0] !== 's') state.ship = null;
+  else return closeAll();
+  renderList(); renderInspector(); setHash();
 }
+/* Hash: the selection, then the map's date and recording when they aren't the defaults.
+   #tr  #tr-cvn-71  #ddg-87  #port-san-diego  #unknown  #tr&date=2026-10-01&asof=2026-11-11T09:14
+   Old links keep working: '#group-gw' is an alias of '#gw', and v1 single-carrier ids like '#nimitz' open the carrier. */
+function hashString() {
+  const s = state.sel || '';
+  const sel = !s ? '' : s[0] === 'g' ? s.slice(2) + (state.ship ? '-' + state.ship.toLowerCase() : '') : state.ship ? state.ship.toLowerCase()
+    : s[0] === 'p' ? 'port-' + s.slice(2) : s === 'u' ? 'unknown' : '';
+  return [sel, state.date && state.date !== DDEF ? 'date=' + state.date : '', state.asOf ? 'asof=' + state.asOf : ''].filter(Boolean).join('&');
+}
+function setHash() {
+  const h = hashString();
+  try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) { location.hash = h; }
+}
+// Reads the date and recording into state; returns the selection token, resolved by selectFromToken once V is built.
 function fromHash() {
-  const h = (location.hash || '').slice(1).replace(/^group-/, ''); if (!h) return; // '#group-gw' is accepted as an alias of '#gw'
-  const [gid, ...rest] = h.split('-'); if (!GBY[gid]) return;
-  state.sel = gid; const hull = rest.join('-').toUpperCase();
-  state.ship = SHIPS[hull] && GBY[gid].ships.some(x => x[0] === hull) ? hull : null;
+  let tok = null; const prm = {};
+  for (const p of decodeURIComponent((location.hash || '').slice(1)).split('&').filter(Boolean)) {
+    const i = p.indexOf('=');
+    if (i > 0) prm[p.slice(0, i)] = p.slice(i + 1); else if (!tok) tok = p.toLowerCase();
+  }
+  const d = prm.date;
+  state.date = d && /^\d{4}-\d{2}-\d{2}$/.test(d) && LOG.isoOf(LOG.dayOf(d)) === d ? clampDate(d) : DDEF;
+  state.asOf = prm.asof && RECS.includes(prm.asof) && prm.asof !== RECS[RECS.length - 1] ? prm.asof : null;
+  return tok;
+}
+function selectFromToken(tok) {
+  state.sel = null; state.ship = null; state.person = null; state.portSet = null;
+  if (!tok) return;
+  tok = tok.replace(/^group-/, '');
+  if (tok === 'unknown') { state.sel = 'u'; return; }
+  if (tok.startsWith('port-') && PLACES[tok.slice(5)]) { state.sel = 'p:' + tok.slice(5); state.portSet = portsNear(tok.slice(5)); return; }
+  const ship = h => { state.ship = h; state.sel = V.where[h] || 'u'; if (state.sel[0] === 'p') state.portSet = portsNear(state.sel.slice(2)); };
+  if (ROSTER[tok.toUpperCase()]) return ship(tok.toUpperCase());
+  const [gid, ...rest] = tok.split('-'), hull = rest.join('-').toUpperCase();
+  if (LGROUPS[gid]) { state.sel = 'g:' + gid; if (ROSTER[hull]) ship(hull); return; }
+  const v1 = typeof GROUPS !== 'undefined' && GROUPS.find(g => g.id === gid);
+  if (v1) ship(ROSTER[hull] ? hull : v1.flag);
 }
 
 /* ---------------- events ---------------- */
-function setFilter(f) { state.filter = f; document.querySelectorAll('#filters .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderList(); placeOverlay(); }
+function setFilter(f) { state.filter = f; document.querySelectorAll('#filters .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderList(); layoutOverlay(); }
 $('#list').addEventListener('click', e => {
+  if (!V) return;
   if (e.target.closest('[data-act="allf"]')) return setFilter('all');
-  const it = e.target.closest('[data-g]'); if (it) return selectGroup(it.dataset.g === state.sel && !state.ship ? null : it.dataset.g) ;
+  const it = e.target.closest('[data-g]'); if (it) { const k = 'g:' + it.dataset.g; return select(k === state.sel && !state.ship ? null : k); }
+  const pt = e.target.closest('[data-port]'); if (pt) { const k = 'p:' + pt.dataset.port; return select(k === state.sel && !state.ship ? null : k); }
+  if (e.target.closest('[data-unk]')) return select(state.sel === 'u' && !state.ship ? null : 'u');
   const sh = e.target.closest('[data-s]'); if (sh) return openShip(sh.dataset.s);
   const pp = e.target.closest('[data-p]'); if (pp) openPerson(pp.dataset.p);
 });
@@ -702,42 +1272,52 @@ insp.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   if (a) { const act = a.dataset.act;
     if (act === 'close') return closeAll();
-    if (act === 'back') { closePop(); if (state.person) state.person = null; else state.ship = null; renderInspector(); return setHash(); }
+    if (act === 'back') return back();
     if (act === 'rmphoto') { e.preventDefault(); try { localStorage.removeItem('fw-photo-' + state.ship); } catch (x) {} return renderInspector(); }
   }
   const pc = e.target.closest('.pcard'); if (pc) { closePop(); state.person = pc.dataset.p; return renderInspector(); }
-  const sc = e.target.closest('.scard'); if (sc) return openShip(sc.dataset.s);
+  const sc = e.target.closest('.scard,.prow'); if (sc) return openShip(sc.dataset.s);
   const hn = e.target.closest('.rib,.act'); if (hn) { e.stopPropagation(); if (popAnchor === hn && e.pointerType !== 'mouse') closePop(); else openPop(hn); }
 });
 document.addEventListener('pointerdown', e => { if (pop.classList.contains('on') && !e.target.closest('#pop,.rib,.act')) closePop(); });
 insp.addEventListener('scroll', closePop, true);
-$('#q').addEventListener('input', e => { state.q = e.target.value; renderList(); placeOverlay(); });
-$('#filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setFilter(b.dataset.f); });
-$('#center').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.center = +b.dataset.c; savePrefs(); syncControls(); transform = d3.zoomIdentity; svg.call(zoom.transform, transform); setupProjection(); drawWorld(); placeOverlay(); if (state.sel) flyTo(GBY[state.sel]); });
+$('#q').addEventListener('input', e => { state.q = e.target.value; if (V) { renderList(); layoutOverlay(); } });
+$('#filters').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && V) setFilter(b.dataset.f); });
+$('#unk').addEventListener('click', () => { if (V) select('u'); });
+$('#center').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.center = +b.dataset.c; savePrefs(); syncControls(); transform = d3.zoomIdentity; svg.call(zoom.transform, transform); setupProjection(); drawWorld(); layoutOverlay(); if (state.sel) flyToKey(state.sel); });
 document.querySelectorAll('.tg').forEach(b => b.addEventListener('click', () => { const l = b.dataset.l; state.layers[l] = !state.layers[l]; savePrefs(); syncControls();
-  world.select('.tracks').style('display', state.layers.tracks ? null : 'none'); placeOverlay(); }));
+  world.select('.tracks').style('display', state.layers.tracks ? null : 'none'); layoutOverlay(); }));
 $('#zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1.6);
 $('#zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.6);
 $('#zfit').onclick = () => svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
-  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); placeOverlay(); } else if (state.person) { state.person = null; renderInspector(); } else if (state.ship) { state.ship = null; renderInspector(); setHash(); } else if (state.sel) closeAll(); }
+  else if (e.key === 'Escape') { if (pop.classList.contains('on')) closePop(); else if (document.activeElement === $('#q') && state.q) { $('#q').value = ''; state.q = ''; renderList(); layoutOverlay(); } else if (state.person || state.ship || state.sel) back(); }
 });
-svg.on('click.bg', e => { if (!e.target.closest('.mk,.fnode') && state.sel && !e.defaultPrevented) {/* keep selection on bg tap to avoid accidental loss while panning */} });
 function syncControls() {
   document.querySelectorAll('#center button').forEach(b => b.classList.toggle('on', +b.dataset.c === state.center));
   document.querySelectorAll('.tg').forEach(b => b.classList.toggle('on', !!state.layers[b.dataset.l]));
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setupProjection(); drawWorld(); placeOverlay(); }, 120); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setupProjection(); drawWorld(); layoutOverlay(); }, 120); });
 
 /* ---------------- init ---------------- */
-renderStats(); renderTheater(); syncControls(); fromHash(); if (location.hash) setHash(); // normalise aliases / stale hulls
-setupProjection(); drawWorld(); renderList(); placeOverlay(); renderInspector();
-if (state.sel) setTimeout(() => flyTo(GBY[state.sel]), 200);
-addEventListener('hashchange', () => {
-  const cur = state.sel ? state.sel + (state.ship ? '-' + state.ship.toLowerCase() : '') : '';
-  if (location.hash.slice(1) === cur) return;
-  state.sel = null; state.ship = null; fromHash(); setHash(); closePop();
-  renderList(); highlightTrack(); placeOverlay(); renderInspector(); if (state.sel) flyTo(GBY[state.sel]);
+// The coastline draws at once; markers, list and inspector once the log has loaded.
+syncControls(); setupProjection(); drawWorld(); layoutOverlay();
+function renderAll() { drawTracks(); renderStats(); renderTheater(); renderList(); layoutOverlay(); renderInspector(); }
+loadLog().then(() => {
+  const tok = fromHash();
+  V = buildView(); selectFromToken(tok);
+  renderAll(); setHash(); // normalise aliases and stale hulls
+  if (state.sel) setTimeout(() => flyToKey(state.sel), 200);
+  addEventListener('hashchange', () => {
+    if (location.hash.slice(1) === hashString()) return;
+    const date = state.date, asOf = state.asOf, tok = fromHash();
+    V = buildView();
+    selectFromToken(tok); setHash(); closePop();
+    renderAll(); if (state.sel) flyToKey(state.sel);
+  });
+}).catch(err => {
+  console.error(err);
+  $('#list').innerHTML = `<div class="empty" style="margin:12px 6px">Couldn't load the fleet log (${esc(err.message)}). The page reads data/log/ with fetch, so it has to be served over HTTP, for example with <code>python3 -m http.server</code>: opening index.html from disk doesn't work.</div>`;
 });
 })();

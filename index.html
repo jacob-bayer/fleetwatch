@@ -56,22 +56,24 @@
     <section id="mapwrap">
       <svg id="map"></svg>
       <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zfit" title="Reset view">⤢</button></div>
-      <div class="mapnote"><button class="unk" id="unk" hidden></button><span class="asof" id="mapasof"></span>Approximate open-source positions · not for navigation<span class="m2"><br>Escort rings are schematic, not true formation</span></div>
       <div id="tip"></div>
       <div id="insp"></div>
-      <div id="timeline" class="timeline" hidden>
-        <div class="trow1">
-          <span class="tdate" id="tdate"></span><span class="tnote" id="tnote"></span>
-          <span class="spacer"></span>
-          <button class="tlatest" id="tlatest" hidden title="Back to the day of the latest report">Latest report</button>
-          <label class="tasof" title="Show what the log said as of an earlier recording, before later corrections"><span class="lng">As we believed on</span><span class="sht">Believed on</span><select id="tasof"></select></label>
-        </div>
-        <div class="trow2">
-          <button class="tstep" data-step="-1" title="Previous day" aria-label="Previous day">‹</button>
-          <span class="tend" id="tmin"></span>
-          <div class="ttrack"><input type="range" id="tslider" min="0" max="0" step="1" value="0" aria-label="Map date"><div id="trecs"></div></div>
-          <span class="tend" id="tmax"></span>
-          <button class="tstep" data-step="1" title="Next day" aria-label="Next day">›</button>
+      <div class="mapfoot">
+        <div class="mapnote"><button class="unk" id="unk" hidden></button><span class="asof" id="mapasof"></span>Approximate open-source positions · not for navigation<span class="m2"><br>Escort rings are schematic, not true formation</span></div>
+        <div id="timeline" class="timeline" hidden>
+          <div class="trow1">
+            <span class="tdate"><span class="wd" id="twd"></span><span id="tdate"></span></span><span class="tnote" id="tnote"></span>
+            <span class="spacer"></span>
+            <button class="tlatest" id="tlatest" hidden title="Back to the day of the latest report"><span class="lng">Latest report</span><span class="sht" aria-label="Latest report">↺</span></button>
+            <label class="tasof" title="Show what the log said as of an earlier recording, before later corrections"><span class="lng">As we believed on</span><span class="sht">Believed</span><select id="tasof"></select></label>
+          </div>
+          <div class="trow2">
+            <button class="tstep" data-step="-1" title="Previous day" aria-label="Previous day">‹</button>
+            <span class="tend" id="tmin"></span>
+            <div class="ttrack"><input type="range" id="tslider" min="0" max="0" step="1" value="0" aria-label="Map date"><div id="trecs"></div></div>
+            <span class="tend" id="tmax"></span>
+            <button class="tstep" data-step="1" title="Next day" aria-label="Next day">›</button>
+          </div>
         </div>
       </div>
     </section>

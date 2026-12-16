@@ -421,9 +421,10 @@ function search() {
 }
 // What the map shows at full strength: units passing the chip filter and, while searching, the search.
 let searchHits = null;
-function visibleOnMap(d) {
+function visibleOnMap(d) { // d: a marker (cluster, port marker, or one unit) or a unit
   if (d.t === 'cluster') return d.members.some(visibleOnMap);
   if (d.ports) return d.ports.some(visibleOnMap);
+  if (d.u) return visibleOnMap(d.u);
   return matches(d) && (!searchHits || searchHits.units.has(d.key));
 }
 const badgeFor = h => { const t = shipType(h), f = famOf(t); return `<span class="badge b-${f === 'SHIP' ? 'SHIP' : f}">${esc(t)}</span>`; };
@@ -507,14 +508,14 @@ let projection, path, W = 0, H = 0, transform = d3.zoomIdentity;
 // mid-frame on every zoom and pan event, so readLayout() keeps them, whenever the map's box changes size: on resize,
 // and on phones when the wrapping header grows as the web fonts load (no resize event fires then).
 // The phone layout and the viewport height are kept too: reading either can force a style and layout pass.
-let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null, TL_BOX = null, IS_PHONE = false, VIEW_H = 0;
+let INSP_W = 0, MAP_TOP = 0, ZOOM_BOX = null, TL_BOX = null, NOTE_BOX = null, IS_PHONE = false, VIEW_H = 0;
 function readLayout() {
   const r = $('#mapwrap').getBoundingClientRect(); MAP_TOP = r.top;
   IS_PHONE = PHONE.matches; VIEW_H = innerHeight;
   INSP_W = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp')) + 24;
   // the zoom buttons and the timeline float over the map: labels treat them as obstacles
   const box = (sel, id) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b && b.width ? { id, x: b.left - r.left - 4, y: b.top - r.top - 4, w: b.width + 8, h: b.height + 8 } : null; };
-  ZOOM_BOX = box('.zoombtns', '_zoom'); TL_BOX = box('#timeline', '_tl');
+  ZOOM_BOX = box('.zoombtns', '_zoom'); TL_BOX = box('#timeline', '_tl'); NOTE_BOX = box('.mapnote', '_note');
 }
 const ro = new ResizeObserver(readLayout); ro.observe($('#mapwrap'));
 const SEAS = [['Pacific Ocean', [-150, 5]], ['Pacific Ocean', [170, 30]], ['Atlantic Ocean', [-35, 25]], ['Indian Ocean', [78, -18]], ['Arabian Sea', [63, 12]], ['South China Sea', [114, 14]], ['Philippine Sea', [132, 18]], ['Mediterranean', [18, 34]], ['Caribbean', [-75, 15]]];
@@ -593,7 +594,7 @@ const highlightTrack = () => world.selectAll('.track').classed('hi', function ()
 // settle. During a pan or zoom gesture, moveOverlay() only moves them: each node keeps its projected point and a
 // screen offset, and gets a new transform. Markers are keyed (group, ship, port, cluster), so a slider step updates
 // the nodes that are already there instead of rebuilding them.
-const PORT_MERGE = 26, CLUSTER_R = 46, STACK_K = 2.5, STACK_DY = 24;
+const PORT_MERGE = 26, CLUSTER_R = 46, STACK_K = 2.5, STACK_DY = 28;
 const ovFleets = overlay.append('g'), ovSeas = overlay.append('g'), ovWps = overlay.append('g'), ovMarks = overlay.append('g'), ovForm = overlay.append('g');
 const fleetEls = FLEETS.map(f => ovFleets.append('text').attr('class', 'fleetlbl').attr('text-anchor', 'middle').text(f.n).node());
 const seaEls = SEAS.map(([n]) => ovSeas.append('text').attr('class', 'sealbl').attr('text-anchor', 'middle').text(n).node());
@@ -766,6 +767,7 @@ function placeLabels(labels, obst) {
   const B = labelBounds(), placed = [];
   if (ZOOM_BOX) obst.push(ZOOM_BOX);
   if (TL_BOX) obst.push(TL_BOX);
+  if (NOTE_BOX) obst.push(NOTE_BOX);
   labels.sort((a, b) => a.pri - b.pri).forEach(L => {
     const t1 = lblText(L.el, '__t1', 'lbl', L.l1);
     const t2 = L.l2 ? lblText(L.el, '__t2', 'lbl2', L.l2) : null;
@@ -1319,16 +1321,18 @@ function setupTimeline() {
   $('#trecs').innerHTML = [...new Set(RECS.map(r => r.slice(0, 10)))].filter(d => d >= DMIN && d <= DMAX)
     .map(d => `<i style="left:${pct(d)}" title="Recorded ${dmy(d)}"></i>`).join('');
   // "As we believed on": every recording, newest first; the latest means everything recorded so far.
-  $('#tasof').innerHTML = RECS.slice().reverse().map((r, i) => `<option value="${i ? esc(r) : ''}">${esc(recLabel(r))}${i ? '' : ' (latest)'}</option>`).join('');
+  const recShort = r => dm(r.slice(0, 10)) + (r.slice(0, 4) !== DMAX.slice(0, 4) ? ' ' + r.slice(0, 4) : '') + (r.length > 10 ? ', ' + r.slice(11, 16) : '');
+  $('#tasof').innerHTML = RECS.slice().reverse().map((r, i) => `<option value="${i ? esc(r) : ''}" title="${esc(recLabel(r))}">${esc(recShort(r))}${i ? '' : ' (latest)'}</option>`).join('');
   $('#tasof').closest('label').hidden = RECS.length < 2;
   $('#timeline').hidden = false;
-  ro.observe($('#timeline')); readLayout();
+  ro.observe($('#timeline')); ro.observe($('.mapnote')); readLayout();
   syncTimeline();
 }
 function syncTimeline() {
   tl.slider.value = dayIndex(state.date);
   const late = LOG.dayOf(state.date) - LOG.dayOf(RECS.length ? RECS[RECS.length - 1].slice(0, 10) : DDEF);
-  $('#tdate').textContent = `${new Date(state.date + 'T12:00:00Z').toUTCString().slice(0, 3)} ${dmy(state.date)}`;
+  $('#twd').textContent = new Date(state.date + 'T12:00:00Z').toUTCString().slice(0, 3) + ' ';
+  $('#tdate').textContent = dmy(state.date);
   const note = $('#tnote');
   note.textContent = state.date === DDEF ? 'day of the latest report' : late > 0 ? `${late} day${late > 1 ? 's' : ''} after the latest report: positions go stale` : '';
   note.classList.toggle('late', late > 0);
@@ -1370,7 +1374,8 @@ function renderAll() { syncTimeline(); drawTracks(); renderStats(); renderTheate
 loadLog().then(() => {
   const tok = fromHash();
   V = buildView(); selectFromToken(tok);
-  setupTimeline(); renderAll(); setHash(); // normalise aliases and stale hulls
+  renderStats(); setupTimeline(); // the map note and the timeline take their size before labels avoid them
+  renderAll(); setHash(); // normalise aliases and stale hulls
   if (state.sel) setTimeout(() => flyToKey(state.sel), 200);
   addEventListener('hashchange', () => {
     if (location.hash.slice(1) === hashString()) return;

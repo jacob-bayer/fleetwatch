@@ -107,13 +107,16 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .fnode circle.bg{fill:#0c131b;stroke-width:1.5}
 .fnode:hover circle.bg{fill:#162231}
 .fnode text{pointer-events:none}
-.mapnote{position:absolute;left:16px;bottom:14px;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.6;pointer-events:none}
+/* the map's foot: the note, and under it the timeline, which sizes itself */
+.mapfoot{position:absolute;left:16px;right:16px;bottom:12px;z-index:15;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#insp.open ~ .mapfoot{right:calc(var(--insp) + 24px)}
+.mapnote{align-self:flex-start;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.6;pointer-events:none}
 /* timeline: the map's date. Opaque rather than blurred, so panning the map under it costs nothing extra. */
-.timeline{position:absolute;left:16px;right:16px;bottom:12px;z-index:15;padding:7px 12px 6px;border:1px solid var(--line2);border-radius:11px;background:rgba(12,19,27,.95)}
+.timeline{pointer-events:auto;padding:7px 12px 6px;border:1px solid var(--line2);border-radius:11px;background:rgba(12,19,27,.95)}
 .timeline[hidden]{display:none}
-#insp.open ~ .timeline{right:calc(var(--insp) + 24px)}
 .trow1{display:flex;align-items:center;gap:10px;min-height:24px;flex-wrap:wrap}
 .tdate{font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.tlatest .sht{display:none}
 .tnote{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .tnote.late{color:var(--warn)}
 .trow1 .spacer{flex:1}
@@ -138,7 +141,6 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .ttrack input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--csg),0 0 0 4px rgba(76,201,240,.35)}
 /* days with a recording: a tick under the track */
 #trecs i{position:absolute;bottom:2px;width:2px;height:6px;margin-left:-1px;border-radius:1px;background:var(--warn);opacity:.8;pointer-events:none}
-.mapnote{bottom:96px}
 .mapnote .unk{display:block;pointer-events:auto;background:none;border:0;padding:0 0 2px;font:inherit;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
 .mapnote .unk:hover{color:var(--text)}
 .mapnote .unk[hidden]{display:none}
@@ -309,13 +311,18 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
   .filters{overflow-x:auto;padding:0 12px 8px}
   .theater{display:none}
   .zoombtns{left:10px;top:10px}.zoombtns button{width:40px;height:40px}
-  .mapnote{left:10px;bottom:92px;font-size:9.5px}
+  .mapfoot,#insp.open ~ .mapfoot{left:8px;right:8px;bottom:8px;gap:4px}
+  .mapnote{padding-left:2px;font-size:9.5px}
   .mapnote .asof,.mapnote .m2{display:none}
-  .timeline{left:8px;right:8px;bottom:8px;padding:5px 8px 3px}
-  #insp.open ~ .timeline{right:8px}
+  .timeline{padding:5px 8px 3px}
+  .tdate .wd{display:none}
   .tnote{font-size:11px}
+  .tnote:not(.late){display:none}
   .trow1{gap:4px 8px}
-  .tasof .lng{display:none} .tasof .sht{display:inline}
+  .tasof .lng,.tlatest .lng{display:none} .tasof .sht,.tlatest .sht{display:inline}
+  .tlatest{width:28px;padding:0;font-size:14px}
+  .tasof{gap:5px}
+  .tasof select{font-size:10.5px;padding:0 2px}
   .tend{display:none}
   .tstep{width:38px;height:38px;font-size:19px}
   .ttrack{height:38px}

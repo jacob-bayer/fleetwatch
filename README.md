@@ -1,21 +1,22 @@
 # Fleetwatch: U.S. Navy fleet tracker
 
-An interactive map of where the U.S. Navy's carrier strike groups, amphibious ready groups and aircraft carriers are, built from open-source reporting. Click a group to see its ships, air wing and commanders. Click a ship to see its photo, history, awards and notable operations, with a source for each fact.
+An interactive map of where the U.S. Navy's ships are, built from open-source reporting: carrier strike groups, amphibious ready groups, and the rest of the 286-ship battle force by port. Drag the timeline to see the fleet on another day. Click a group to see its ships, air wing and movements. Click a ship to see its photo, history, awards and notable operations, with a source for each fact.
 
 **Live demo:** https://jacob-bayer.github.io/fleetwatch/
 
 ![Fleetwatch: the Theodore Roosevelt strike group selected, with the carrier's details open](docs/screenshot.png)
 
-## Data is a dated snapshot
+## Data is a log of reports
 
-Fleetwatch does not track ships live. Positions and assignments are a hand-checked snapshot **as of 6 November 2026** (`SNAPSHOT` in `data/fleet.js`, shown in the header). They come from public reporting: USNI News, DVIDS, Navy.mil, Stars and Stripes, The War Zone, Wikipedia and others. Each record links its sources and carries a confidence level (`confirmed`, `reported` or `unconfirmed`). Positions are approximate. Don't use this for navigation or anything operational.
+Fleetwatch does not track ships live. Positions come from a hand-checked log of public reporting (USNI News, DVIDS, Navy.mil, Stars and Stripes, The War Zone, Wikipedia and others) in `data/log/`: each event says where a ship or group was on a day, cites its sources and carries a confidence level (`confirmed`, `reported` or `unconfirmed`). Positions are named ports and sea areas, so they are approximate. Don't use this for navigation or anything operational. The data model is in [docs/data-model.md](docs/data-model.md).
 
 ## How it works
 
-- **No build step.** `index.html` loads plain scripts in order. The data scripts each define global constants. `js/app.js` reads them and draws everything.
-- **Map:** [D3](https://d3js.org/) 7.9.0 draws a Natural Earth projection that can be centered on the Pacific or the Atlantic. [topojson-client](https://github.com/topojson/topojson-client) 3.1.0 decodes the coastlines. Both load from fixed-version CDN URLs. At world view the map draws a simple coastline built from the 110m country shapes; zoomed in past 1.6x it draws the detailed 50m one, whose file loads the first time it's needed. Groups that are close together merge into one marker until you zoom in.
-- **Inspector:** a side panel on desktop, or a bottom sheet on phones, for groups and ships. Ribbons and notable actions open a popover with their sources.
-- **State in the URL:** `#tr` selects a group and `#tr-cvn-71` selects a ship in it, so any view can be linked. Map center and layer toggles are saved in `localStorage`, along with any photo you drop onto a ship.
+- **No build step.** `index.html` loads plain scripts in order. The data scripts in `data/` each define global constants (ship profiles, air wings). `js/app.js` fetches the fleet log from `data/log/`, resolves it for the map's date with `js/fleetlog.js`, and draws everything.
+- **Timeline:** the slider at the foot of the map picks the map's date, from the earliest report to today. It opens on the day of the latest recording, also shown in the header. Ships between two reports are drawn on the leg between them; ships not reported for a while fade, with how long ago they were last seen; ships with no reports sit at their home port, marked "assumed". "As we believed on" shows the map as an earlier recording had it, before later corrections.
+- **Map:** [D3](https://d3js.org/) 7.9.0 draws a Natural Earth projection that can be centered on the Pacific or the Atlantic. [topojson-client](https://github.com/topojson/topojson-client) 3.1.0 decodes the coastlines. Both load from fixed-version CDN URLs. At world view the map draws a simple coastline built from the 110m country shapes; zoomed in past 1.6x it draws the detailed 50m one, whose file loads the first time it's needed. Groups get a marker each; ships in port are counted on one marker per port. Markers that are close together merge until you zoom in.
+- **Inspector:** a side panel on desktop, or a bottom sheet on phones, for groups, ports and ships. Ribbons and notable actions open a popover with their sources.
+- **State in the URL:** `#tr` selects a group, `#tr-cvn-71` a ship in it, `#ddg-87` any ship, `#port-san-diego` a port; `&date=2026-10-01` and `&asof=…` set the timeline. So any view can be linked. Map center and layer toggles are saved in `localStorage`, along with any photo you drop onto a ship.
 
 ## Files
 
@@ -23,8 +24,10 @@ Fleetwatch does not track ships live. Positions and assignments are a hand-check
 |---|---|
 | `index.html` | Page markup and the script load order |
 | `css/style.css` | All styles, including the phone layout (≤ 820 px) |
-| `js/app.js` | The app: projection, clustering, list, inspector, popovers, routing |
-| `data/fleet.js` | `SNAPSHOT`, `SRC` (sources), `AWARD_TYPES`, `SHIPS` (per-hull facts and honors), `GROUPS` (positions, composition, tracks), `FLEETS` |
+| `js/app.js` | The app: projection, timeline, markers and clustering, list, inspector, popovers, routing |
+| `js/fleetlog.js` | Resolves the fleet log: where every ship was on a date, as believed on a recording date |
+| `data/log/` | The fleet log: the NVR roster of 286 ships, places, groups, sources and `events.jsonl` (see [docs/data-model.md](docs/data-model.md)) |
+| `data/fleet.js` | `SRC` (sources), `AWARD_TYPES`, `SHIPS` (per-hull facts and honors for 27 ships), `FLEETS`; `SNAPSHOT` and `GROUPS` are the 6 Nov 2026 snapshot the page used to draw, no longer used for positions |
 | `data/airwings.js` | `AIR_WINGS`: carrier air wings and Marine aviation units |
 | `data/leaders_flag.js`, `data/leaders_co.js` | Commanders and commanding officers. **Not loaded:** leadership is hidden for now and may be removed (see `CLAUDE.md`) |
 | `data/photos.js` | `PHOTO_SRC` and `SHIP_PHOTOS` (photo credits), generated by `tools/photo_index.py` |
@@ -37,12 +40,12 @@ Fleetwatch does not track ships live. Positions and assignments are a hand-check
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000/. Opening `index.html` directly from disk also works, because every data file is a plain script (the detailed coastline is added as one when you first zoom in).
+Then open http://localhost:8000/. Serve the folder over HTTP: opening `index.html` directly from disk doesn't work, because the page fetches the fleet log from `data/log/`.
 
 ## Editing the data
 
-- **Move a group or take a new snapshot:** edit `pos`, `asOf`, `place`, `note` and `track` in `GROUPS`, and `SNAPSHOT`, at the top of `data/fleet.js`.
-- **Add a ship:** add an entry to `SHIPS` keyed by hull number, then list it in a group's `ships` with a confidence.
+- **Record a position, a status or a group's ships:** append events to `data/log/events.jsonl` (never edit or delete a line; a correction is a new event that `replaces` the old one), then run `node tools/fleetlog.mjs check`. See [docs/data-model.md](docs/data-model.md).
+- **Add a ship profile:** add an entry to `SHIPS` in `data/fleet.js`, keyed by hull number. Ships without one get a card from the NVR roster.
 - **Add a photo:** add a `.webp` to `photos/ships/` (and its credit to `photos/ships/credits.json`), then run `python3 tools/photo_index.py`.
 - **Sourcing:** every record carries `src: [{ t: 'Publisher — headline (date)', u: 'url' }]` and a `conf`.
 

@@ -1,7 +1,8 @@
 # Fleet log: data model
 
-Status: in progress on the `fleet-log` branch. The app still reads the v1 files in `data/*.js`. The log in
-`data/log/` sits beside them until the timeline view is built on it.
+Status: the page draws positions from the log in `data/log/` for the date on its timeline. The v1 files in
+`data/*.js` still supply ship profiles, honors and air wings; `GROUPS` in `data/fleet.js` is no longer used for
+positions.
 
 ## Why change the data
 

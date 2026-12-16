@@ -374,8 +374,10 @@ function renderStats() {
     <div class="stat"><div class="v">${ships}</div><div class="k">Ships in groups</div></div>
     <div class="stat"><div class="v">${cvAtSea}<span style="color:var(--dim);font-size:13px">/${cvn.length}</span></div><div class="k">Carriers at sea</div></div>`;
   const el = $('#stats'); if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
-  const d = dmy(state.date), as = state.asOf ? ` · as believed ${recLabel(state.asOf)}` : '', n = V.unknown.length;
-  setText($('#snapdate'), d + as);
+  const r = state.asOf, d = dmy(state.date), n = V.unknown.length;
+  const as = r ? ` · as believed ${dm(r.slice(0, 10))}${r.length > 10 ? ' ' + r.slice(11, 16) : ''}` : '';
+  const sd = $('#snapdate'), sh = esc(d) + (as ? `<span class="lng">${esc(as)}</span>` : ''); // the header hides the as-of part when narrow
+  if (sd.__html !== sh) { sd.__html = sh; sd.innerHTML = sh; }
   setText($('#mapasof'), `Map date ${d}${as} · `);
   setText($('#unk'), `${n} ship${n === 1 ? '' : 's'} without a known position`);
   if ($('#unk').hidden !== !n) $('#unk').hidden = !n;
@@ -1316,6 +1318,9 @@ function setupTimeline() {
   $('#tmax').textContent = DMAX === todayISO() ? 'today' : dm(DMAX);
   $('#trecs').innerHTML = [...new Set(RECS.map(r => r.slice(0, 10)))].filter(d => d >= DMIN && d <= DMAX)
     .map(d => `<i style="left:${pct(d)}" title="Recorded ${dmy(d)}"></i>`).join('');
+  // "As we believed on": every recording, newest first; the latest means everything recorded so far.
+  $('#tasof').innerHTML = RECS.slice().reverse().map((r, i) => `<option value="${i ? esc(r) : ''}">${esc(recLabel(r))}${i ? '' : ' (latest)'}</option>`).join('');
+  $('#tasof').closest('label').hidden = RECS.length < 2;
   $('#timeline').hidden = false;
   ro.observe($('#timeline')); readLayout();
   syncTimeline();
@@ -1329,8 +1334,16 @@ function syncTimeline() {
   note.classList.toggle('late', late > 0);
   $('#tlatest').hidden = state.date === DDEF;
   tl.slider.setAttribute('aria-valuetext', dmy(state.date));
+  const as = $('#tasof'); as.value = state.asOf || ''; as.classList.toggle('old', !!state.asOf);
 }
-function redrawMap() { tl.raf = 0; V = buildView(); drawTracks(); renderStats(); if (state.q) searchHits = search(); layoutOverlay(); }
+// A ship open in the inspector moves with the date: keep whatever holds it (group, port, its own marker) selected.
+function followShip() {
+  if (!state.ship) return;
+  const ctx = V.where[state.ship] || 'u';
+  if (ctx === state.sel || (ctx[0] === 'p' && state.sel && state.sel[0] === 'p' && state.portSet && state.portSet.includes(ctx.slice(2)))) return;
+  state.sel = ctx; state.portSet = ctx[0] === 'p' ? portsNear(ctx.slice(2)) : null;
+}
+function redrawMap() { tl.raf = 0; V = buildView(); followShip(); drawTracks(); renderStats(); if (state.q) searchHits = search(); layoutOverlay(); }
 function redrawPanels() { clearTimeout(tl.slow); renderList(); renderTheater(); renderInspector(true); setHash(); }
 function setDate(d) {
   d = clampDate(d);
@@ -1343,6 +1356,12 @@ tl.slider.addEventListener('input', () => setDate(LOG.isoOf(LOG.dayOf(DMIN) + +t
 tl.slider.addEventListener('change', () => { if (tl.raf) { cancelAnimationFrame(tl.raf); redrawMap(); } redrawPanels(); });
 document.querySelectorAll('.tstep').forEach(b => b.addEventListener('click', () => setDate(LOG.isoOf(LOG.dayOf(state.date) + +b.dataset.step))));
 $('#tlatest').addEventListener('click', () => setDate(DDEF));
+// An earlier recording shows what the log said then: claims later corrected or retracted come back.
+$('#tasof').addEventListener('change', e => {
+  state.asOf = e.target.value || null;
+  V = buildView(); followShip();
+  syncTimeline(); renderAll(); setHash();
+});
 
 /* ---------------- init ---------------- */
 // The coastline draws at once; markers, list and inspector once the log has loaded.

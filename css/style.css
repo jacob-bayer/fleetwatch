@@ -120,6 +120,10 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
 .tlatest{height:24px;padding:0 9px;border-radius:6px;border:1px solid var(--line2);background:none;font-size:11.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tlatest:hover{color:var(--text)}
 .tlatest[hidden]{display:none}
+.tasof{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tasof .sht{display:none}
+.tasof select{height:24px;max-width:100%;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font-family:var(--mono);font-size:11px;padding:0 4px;cursor:pointer}
+.tasof select.old{border-color:rgba(242,201,76,.6);color:var(--warn)}
 .trow2{display:flex;align-items:center;gap:8px}
 .tstep{flex:none;width:30px;height:30px;border-radius:7px;border:1px solid var(--line2);background:none;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;padding:0 0 2px}
 .tstep:hover{color:var(--text);background:var(--panel3)}
@@ -310,6 +314,8 @@ main{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:0;m
   .timeline{left:8px;right:8px;bottom:8px;padding:5px 8px 3px}
   #insp.open ~ .timeline{right:8px}
   .tnote{font-size:11px}
+  .trow1{gap:4px 8px}
+  .tasof .lng{display:none} .tasof .sht{display:inline}
   .tend{display:none}
   .tstep{width:38px;height:38px;font-size:19px}
   .ttrack{height:38px}

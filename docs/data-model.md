@@ -93,8 +93,8 @@ and in Node.
 
 A ship in transit is drawn on a route that stays at sea, never on a straight line across land.
 
-- **Lanes.** `js/fleetlog.js` holds about 220 waypoints at straits, capes, harbour approaches and in open water
-  (each sea area in `places.json` has one at its point), joined by about 600 great-circle lanes. A lane is kept
+- **Lanes.** `js/fleetlog.js` holds about 235 waypoints at straits, capes, harbour approaches and in open water
+  (each sea area in `places.json` has one at its point), joined by about 650 great-circle lanes. A lane is kept
   only if it is clear of land on the 1:50m coastline the map draws, so the routes stay at sea at every zoom. The
   Suez and Panama canals and the Columbia River are lanes that cross land on purpose.
 - **Joining the lanes.** A port joins its nearest waypoint, normally its harbour approach. A sea area or `via`
@@ -104,14 +104,22 @@ A ship in transit is drawn on a route that stays at sea, never on a straight lin
 - **The route** between two places is the shortest path over the lanes, by great-circle distance
   (`log.routeBetween(from, to)`, cached). Because lanes run between waypoints in sight of each other, routes
   across open water come out close to the direct great circle (within 2% where that is at sea).
+- **Ship types.** Some ships are too big for a canal: `CANALS` in `js/fleetlog.js` lists each canal's waypoints
+  and the NVR types it is closed to. Today that is one rule: carriers (`CVN`) can't use the Panama Canal, so a
+  carrier changing coasts goes round Cape Horn, and a West Coast carrier bound for the Mediterranean crosses the
+  Pacific and the Indian Ocean to Suez. `log.routeBetween(from, to, { type: 'CVN' })` gives a carrier's route;
+  without a type, every canal is open. In `stateAt` a ship sails by its own type, and where its route comes from
+  its group's fixes, by every type in the group that day: if one member can't use a canal, none of them do, so
+  the escorts and the group's position share the carrier's route.
 - **In transit**, the position has `route` (the whole leg as `[lon, lat]` points, from the last fix's place to
   the next one's, through any `via` points), `progress` (0 to 1 along it) and `ll` (the point at that
   progress). `via` points are time anchors: between two anchors the ship moves at a constant speed. Points are
   interpolated along great circles, the same curves the map draws lines with.
 
 The routing runs in the page, which has no coastline to test against, so the check is a separate tool:
-`node tools/check_routes.mjs` samples every lane, the route between every pair of places and every transit in
-the log against the coastline, and fails if any of them crosses land (ignoring a port's radius `r`, since port
+`node tools/check_routes.mjs` samples every lane, the route between every pair of places (with all canals open,
+and again for each type a canal is closed to) and every transit in the log against the coastline, and fails if
+any of them crosses land or a closed canal (ignoring a port's radius `r`, since port
 points sit on land, and ports up rivers the coastline doesn't show). Run it after adding places: a new port whose
 nearest waypoint is across land shows up there. After moving or adding waypoints, `--lanes` rebuilds the lanes,
 and `--svg F` draws routes for review.

@@ -148,4 +148,145 @@ test('runs in a browser as a plain script', () => {
   assert.equal(typeof ctx.window.FleetLog.create, 'function');
   const B = ctx.window.FleetLog.create({ ...data, events });
   assert.equal(B.stateAt('2026-11-06').ships['CVN-71'].pos.place, 'singapore');
+  assert.equal(B.stateAt('2026-10-05').ships['CVN-71'].pos.kind, 'transit');
+  assert.equal(JSON.stringify(B.routeBetween('norfolk', 'rota')), JSON.stringify(L.routeBetween('norfolk', 'rota')));
+});
+
+// ---- sea routes ----
+// Spherical helpers written independently of the resolver's own (haversine and cross-track formulas). km.
+const RAD = Math.PI / 180, R = 6371;
+const hav = (a, b) => 2 * R * Math.asin(Math.sqrt(Math.sin((b[1] - a[1]) * RAD / 2) ** 2 +
+  Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin((b[0] - a[0]) * RAD / 2) ** 2));
+const brg = (a, b) => Math.atan2(Math.sin((b[0] - a[0]) * RAD) * Math.cos(b[1] * RAD),
+  Math.cos(a[1] * RAD) * Math.sin(b[1] * RAD) - Math.sin(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.cos((b[0] - a[0]) * RAD));
+// Distance from p to the great-circle arc a–b, and how far along the arc its foot is.
+function toArc(p, a, b) {
+  const d12 = hav(a, b), d13 = hav(a, p) / R;
+  if (d12 < 1e-6) return { off: hav(a, p), along: 0 };
+  const dt = brg(a, p) - brg(a, b), xt = Math.asin(Math.sin(d13) * Math.sin(dt));
+  const along = Math.sign(Math.cos(dt)) * Math.acos(Math.min(1, Math.cos(d13) / Math.cos(xt))) * R;
+  if (along < 0) return { off: hav(a, p), along: 0 };
+  if (along > d12) return { off: hav(b, p), along: d12 };
+  return { off: Math.abs(xt) * R, along };
+}
+const lengthOf = r => r.slice(1).reduce((s, p, i) => s + hav(r[i], p), 0);
+// Closest approach of p to the route, and the distance along the route to there.
+function onRoute(r, p) {
+  let best = { off: Infinity, along: 0 }, done = 0;
+  for (let i = 0; i < r.length - 1; i++) {
+    const x = toArc(p, r[i], r[i + 1]);
+    if (x.off < best.off) best = { off: x.off, along: done + x.along };
+    done += hav(r[i], r[i + 1]);
+  }
+  return best;
+}
+const passes = (r, ll, km) => onRoute(r, ll).off <= km;
+// Chokepoints, where they are (not where the waypoints are), and how close a route through them comes.
+const STRAIT = {
+  malacca: [[100.98, 2.9], 50], singapore: [[104.0, 1.2], 25], hormuz: [[56.4, 26.5], 40], babElMandeb: [[43.4, 12.6], 30],
+  suez: [[32.3, 30.6], 25], gibraltar: [[-5.6, 35.95], 20], panama: [[-79.7, 9.1], 25], juanDeFuca: [[-124.0, 48.35], 20],
+  goodHope: [[18.5, -34.36], 300],
+};
+const through = (r, ...names) => names.every(n => passes(r, ...STRAIT[n]));
+
+test('routeBetween: from one place to the other, cached, read-only', () => {
+  const r = L.routeBetween('norfolk', 'rota');
+  assert.deepEqual(r[0], data.places.places.norfolk.ll);
+  assert.deepEqual(r.at(-1), data.places.places.rota.ll);
+  assert.equal(L.routeBetween('norfolk', 'rota'), r, 'the same array on the second call');
+  assert.deepEqual(L.routeBetween('rota', 'norfolk'), r.slice().reverse(), 'backwards is the same route reversed');
+  assert.throws(() => r.push([0, 0]), TypeError);
+  assert.deepEqual(L.routeBetween('rota', 'rota'), [data.places.places.rota.ll]);
+  assert.equal(L.routeBetween('rota', 'atlantis'), null);
+  for (const p of r) assert.ok(p[0] >= -180 && p[0] <= 180 && p[1] >= -90 && p[1] <= 90);
+});
+
+test('routes go through the chokepoints, not over land', () => {
+  const sdBah = L.routeBetween('san-diego', 'bahrain');
+  assert.ok(through(sdBah, 'singapore', 'malacca', 'hormuz'), 'San Diego → Bahrain: Singapore, Malacca, Hormuz');
+  assert.ok(!through(sdBah, 'suez') && !through(sdBah, 'panama'));
+  const norBah = L.routeBetween('norfolk', 'bahrain');
+  assert.ok(through(norBah, 'gibraltar', 'suez', 'babElMandeb', 'hormuz'), 'Norfolk → Bahrain: Gibraltar, Suez, Bab-el-Mandeb, Hormuz');
+  assert.ok(!through(norBah, 'goodHope'));
+  assert.ok(through(L.routeBetween('san-diego', 'norfolk'), 'panama'), 'San Diego → Norfolk: Panama');
+  assert.ok(through(L.routeBetween('bremerton', 'west-med'), 'juanDeFuca', 'panama', 'gibraltar'));
+  assert.ok(!through(L.routeBetween('bremerton', 'rota'), 'gibraltar'), 'Rota is outside the Strait');
+  assert.ok(through(L.routeBetween('norfolk', 'off-southern-africa'), 'goodHope'));
+  // No shortcut across the Isthmus of Panama, the Arabian Peninsula or Africa: much longer than the straight line.
+  assert.ok(lengthOf(L.routeBetween('bahrain', 'red-sea')) > 1.5 * hav(data.places.places.bahrain.ll, data.places.places['red-sea'].ll));
+});
+
+test('every pair of places has a route, and the lanes are all joined up', () => {
+  const ids = Object.keys(data.places.places);
+  for (const a of ids) for (const b of ids) {
+    const r = L.routeBetween(a, b);
+    assert.ok(a === b ? r.length === 1 : r.length >= 2, `${a} → ${b}`);
+  }
+  const { waypoints, lanes } = FleetLog.lanes();
+  const next = waypoints.map(() => []);
+  for (const [i, j] of lanes) next[i].push(j), next[j].push(i);
+  const seen = new Set([0]), todo = [0];
+  while (todo.length) for (const v of next[todo.pop()]) if (!seen.has(v)) seen.add(v), todo.push(v);
+  assert.equal(seen.size, waypoints.length);
+});
+
+// Every transit position in the log, as believed now and at each recording.
+const transits = [];
+for (const asOf of [...L.recordings(), null])
+  for (let d = L.dayOf('2026-03-01'); d <= L.dayOf('2026-12-31'); d++)
+    for (const [hull, s] of Object.entries(L.stateAt(L.isoOf(d), { asOf }).ships))
+      if (s.pos.kind === 'transit') transits.push({ hull, day: d, asOf, pos: s.pos });
+
+test('a ship in transit sits on its route, at its progress along it', () => {
+  assert.ok(transits.length > 100);
+  for (const { hull, day, pos } of transits) {
+    const where = `${hull} ${L.isoOf(day)}`;
+    assert.deepEqual(pos.route[0], data.places.places[pos.from].ll, where);
+    assert.deepEqual(pos.route.at(-1), data.places.places[pos.to].ll, where);
+    assert.ok(pos.progress >= 0 && pos.progress <= 1, where);
+    const at = onRoute(pos.route, pos.ll);
+    assert.ok(at.off < 0.5, `${where}: ${at.off.toFixed(2)} km off its route`);
+    assert.ok(Math.abs(at.along - pos.progress * lengthOf(pos.route)) < 1, `${where}: progress`);
+  }
+});
+
+test('along great circles, not straight lines in lon/lat', () => {
+  // TR crossing the western Pacific: the marker is on the great circle, which bows north of the lon/lat line.
+  const p = L.stateAt('2026-10-12').ships['CVN-71'].pos, r = p.route, { off, along } = onRoute(r, p.ll);
+  let i = 0, done = 0;
+  while (done + hav(r[i], r[i + 1]) < along) done += hav(r[i], r[i + 1]), i++;
+  const [a, b] = [r[i], r[i + 1]], f = (along - done) / hav(a, b);
+  const lonB = b[0] - a[0] > 180 ? b[0] - 360 : a[0] - b[0] > 180 ? b[0] + 360 : b[0];
+  const flat = [a[0] + (lonB - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  assert.ok(hav(a, b) > 2000, 'a long leg');
+  assert.ok(off < 0.5);
+  assert.ok(p.ll[1] > flat[1] + 1, `${p.ll} should be well north of the lon/lat line at ${flat}`);
+});
+
+test('via points are time anchors; between anchors the ship moves at a constant speed', () => {
+  const tr = d => L.stateAt(d).ships['CVN-71'].pos;
+  const route = tr('2026-10-01').route, total = lengthOf(route);
+  const via = onRoute(route, [-150, 28]);
+  assert.ok(via.off < 1e-6, 'the route goes through the via point');
+  // The via is dated 27 Sep–16 Oct, so it anchors the track at 6 Oct 12:00.
+  const s = d => tr(d).progress * total;
+  assert.ok(s('2026-10-06') < via.along && s('2026-10-07') > via.along);
+  const steps = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03'].map(s);
+  for (let k = 1; k < steps.length - 1; k++)
+    assert.ok(Math.abs((steps[k + 1] - steps[k]) - (steps[k] - steps[k - 1])) < 0.5, 'same distance each day');
+  // San Diego to the via point heads west-south-west, not up the coast first.
+  const toVia = route.slice(0, route.findIndex(q => q[0] === -150 && q[1] === 28) + 1);
+  assert.ok(toVia.every(q => q[1] < 36), JSON.stringify(toVia));
+  // Bush's South Atlantic via point is on its route too.
+  const bush = L.stateAt('2026-04-05').ships['CVN-77'].pos;
+  assert.equal(bush.kind, 'transit');
+  assert.ok(onRoute(bush.route, [-20, 0]).off < 1e-6);
+  assert.ok(through(bush.route, 'goodHope') || bush.to === 'off-southern-africa');
+});
+
+test('a transit route is the same array from day to day', () => {
+  assert.equal(L.stateAt('2026-10-02').ships['CVN-71'].pos.route, L.stateAt('2026-10-03').ships['CVN-71'].pos.route);
+  const gw = L.stateAt('2026-06-01').ships['CVN-73'].pos;
+  assert.equal(gw.kind, 'transit');
+  assert.equal(gw.route, L.routeBetween(gw.from, gw.to), 'no via points: the same array routeBetween gives');
 });

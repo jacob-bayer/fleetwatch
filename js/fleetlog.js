@@ -406,6 +406,17 @@
       return by;
     }
 
+    // The index as of R, built once: the log doesn't change after create(), and every R between two recordings
+    // believes the same events, so it is kept by the last recording included (a few entries at most).
+    const recs = [...new Set(events.map(e => e.rec))].sort(), indexes = new Map();
+    function indexAt(asOf) {
+      const R = asOf ? recKey(asOf) : null;
+      const key = R === null ? recs[recs.length - 1] : recs.filter(r => r <= R).pop() || '';
+      let ix = indexes.get(key);
+      if (!ix) indexes.set(key, (ix = index(beliefs(asOf))));
+      return ix;
+    }
+
     // Latest event in list whose date (window midpoint) is on or before day D.
     function latest(list, D) {
       let found = null;
@@ -545,7 +556,7 @@
     // ---- state of the fleet on date `date`, as believed on `asOf` (default: everything recorded) ----
     function stateAt(date, opts = {}) {
       const D = dayOf(date);
-      const ix = index(beliefs(opts.asOf));
+      const ix = indexAt(opts.asOf);
       const out = { date, asOf: opts.asOf || null, ships: {}, groups: {} };
       // Membership first: a group's route depends on who is in it that day.
       const member = {};
@@ -578,7 +589,7 @@
 
     // Recording dates in the log, oldest first.
     function recordings() {
-      return [...new Set(events.map(e => e.rec))].sort();
+      return recs.slice();
     }
 
     // ---- schema check: returns a list of problems (empty = valid) ----

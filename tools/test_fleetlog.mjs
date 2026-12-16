@@ -142,6 +142,18 @@ test('before anything is on record, ships are assumed at home', () => {
   assert.equal(s['DDG-65'].home, 'everett', 'Benfold moved to Everett in Nov 2025');
 });
 
+test('stateAt gives the same answer every time it is asked (the index is cached per recording)', () => {
+  // Latest, a recording, a date-only as-of, before anything, and a time between the two recordings.
+  for (const asOf of [undefined, A, '2026-11-11', '2026-11-10', '2026-11-11T10:00'])
+    for (const d of ['2026-04-05', '2026-10-05', '2026-11-06']) {
+      const first = L.stateAt(d, { asOf });
+      assert.deepEqual(L.stateAt(d, { asOf }), first, `${d} as of ${asOf}`);
+      assert.deepEqual(FleetLog.create({ ...data, events }).stateAt(d, { asOf }), first, `${d} as of ${asOf}, fresh log`);
+    }
+  assert.deepEqual(L.stateAt('2026-11-06', { asOf: '2026-11-11T10:00' }).ships['DDG-120'], L.stateAt('2026-11-06', { asOf: A }).ships['DDG-120']);
+  assert.deepEqual(L.recordings(), ['2026-11-11T09:14', '2026-11-11T11:24']);
+});
+
 test('runs in a browser as a plain script', () => {
   const ctx = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'fleetlog.js'), 'utf8'), ctx);

@@ -80,23 +80,24 @@
   np-central               -160     44  cape-blanco columbia-bar pac-northwest np-west oahu-north
   np-west                   170     46  cape-blanco pac-northwest cape-flattery tutuila-east central-pacific
   # Mexico, Central America, Panama
+  off-central-america       -88     11  tehuantepec
   baja                   -115.6   27.3  point-loma socal ne-pacific tutuila-east
   cabo-san-lucas           -110   22.5  ne-pacific baja kaiwi-channel oahu-north
   corrientes               -106   19.8  cabo-san-lucas tutuila-east
-  acapulco                 -100     16  corrientes off-central-chile tutuila-east
-  tehuantepec               -95   15.3  acapulco nicoya
-  nicoya                  -86.5    9.5  acapulco off-ecuador
+  acapulco                 -100     16  corrientes nicoya tutuila-east
+  tehuantepec               -95   15.3  acapulco off-ecuador off-piura
+  nicoya                  -86.5    9.5  off-central-america off-ecuador
   burica                    -83    7.5  nicoya off-ecuador
-  coiba                   -81.7   6.95  burica punta-mala off-ecuador
+  coiba                   -81.7   6.95  burica punta-mala
   punta-mala                -80      7  burica off-ecuador
   balboa                  -79.5    8.8  punta-mala
   colon                  -79.92   9.45  ~balboa
   # South America, round Cape Horn (carriers are too wide for the Panama Canal)
-  off-ecuador               -82   -2.5  acapulco tehuantepec off-piura oahu-north
-  off-piura               -82.2   -6.5  acapulco tehuantepec off-chiloe oahu-north
-  off-peru                  -79    -13  ne-pacific off-piura
+  off-ecuador               -82   -2.5  acapulco coiba off-piura oahu-north
+  off-piura               -82.2   -6.5  off-central-america acapulco off-chiloe oahu-north
+  off-peru                  -79    -13  ne-pacific off-piura off-central-chile
   off-atacama               -73    -25  off-peru off-central-chile
-  off-central-chile         -75    -36  cabo-san-lucas off-peru off-chiloe
+  off-central-chile         -75    -36  cabo-san-lucas acapulco off-chiloe
   off-chiloe              -76.5    -43  cabo-san-lucas acapulco
   off-taitao                -77  -47.5  corrientes off-chiloe
   off-desolacion            -76    -53  tehuantepec off-taitao
@@ -105,8 +106,8 @@
   east-of-staten-island     -63  -55.6  cape-horn
   patagonia               -62.5    -48  east-of-staten-island south-atlantic
   off-valdes              -61.5  -42.5  patagonia rio-de-la-plata namibia
-  rio-de-la-plata           -53  -36.5  patagonia south-atlantic namibia off-southern-africa
-  cabo-frio                 -41    -24  rio-de-la-plata south-atlantic namibia off-southern-africa
+  rio-de-la-plata           -53  -36.5  patagonia cape-town-w namibia off-southern-africa
+  cabo-frio                 -41    -24  rio-de-la-plata cape-town-w south-atlantic off-southern-africa
   # Hawaii, central Pacific
   mamala-bay            -157.97  21.22  hawaii kaiwi-channel kauai-west
   hawaii                 -158.5   20.5  np-central baja kaiwi-channel tutuila-east
@@ -118,32 +119,34 @@
   central-pacific          -170     30  big-sur farallones ne-pacific np-east np-central wake
   wake                      165     18  np-central np-west kauai-west oahu-north tutuila-east iwo-to
   # Marianas, Japan, Korea, Taiwan
-  apra                   144.55  13.45  np-central np-west iwo-to
+  saipan-w               145.55   15.2  np-central np-west kauai-west oahu-north central-pacific iwo-to
+  okinawa-east            128.4   26.3  saipan-w kii japan-pacific philippine-sea
+  apra                   144.55  13.45  saipan-w iwo-to japan-pacific philippine-sea
   iwo-to                  141.2   24.6  np-central np-west kauai-west oahu-north tutuila-east central-pacific
   tokyo-bay              139.75  35.32  uraga
   uraga                  139.77   35.2  sagami japan-pacific
   sagami                 139.75     35  nojima
-  nojima                    140  34.75  wake iwo-to inubo japan-pacific
-  inubo                   141.3   35.6  np-west central-pacific wake iwo-to
+  nojima                    140  34.75  wake iwo-to inubo japan-pacific phil-sea-north
+  inubo                   141.3   35.6  np-west central-pacific wake saipan-w iwo-to
   tsugaru-east            141.6  41.45  np-west central-pacific wake
   tsugaru-west            139.8  41.35  tsushima
   kii                     135.7   33.2  wake iwo-to nojima japan-pacific phil-sea-north
-  ashizuri                  133  32.45  iwo-to kii japan-pacific
+  ashizuri                  133  32.45  okinawa-east iwo-to kii japan-pacific
   osumi                   130.6  30.75  ashizuri east-china-sea philippine-sea
-  japan-pacific             134     30  central-pacific wake apra iwo-to philippine-sea
+  japan-pacific             134     30  central-pacific wake saipan-w iwo-to philippine-sea phil-sea-north
   off-sasebo              129.6  33.05  goto-nada
-  goto-nada              129.35  32.85  korea-strait east-china-sea
+  goto-nada              129.35  32.85  okinawa-east east-china-sea miyako-strait
   tsushima                129.5  33.95  off-sasebo sea-of-japan-s east-china-sea
-  korea-strait            128.9   34.5  sea-of-japan-s east-china-sea miyako-strait philippine-sea
+  korea-strait            128.9   34.5  goto-nada sea-of-japan-s east-china-sea philippine-sea
   sea-of-japan-s            132   37.5  tsugaru-west sea-of-japan
   sea-of-japan              134     40  tsugaru-west
-  east-china-sea            126     29  apra japan-pacific miyako-strait
-  miyako-strait           126.5   25.3  osumi goto-nada luzon-strait philippine-sea phil-sea-north
+  east-china-sea            126     29  saipan-w apra japan-pacific miyako-strait
+  miyako-strait           126.5   25.3  okinawa-east osumi korea-strait philippine-sea phil-sea-north
   east-of-taiwan          122.6   23.5  sagami osumi east-china-sea philippine-sea phil-sea-north
   taiwan-strait           119.6   24.4  korea-strait east-china-sea
-  luzon-strait            120.9   20.9  apra japan-pacific east-of-taiwan philippine-sea phil-sea-north
-  philippine-sea            133     21  tutuila-east wake apra iwo-to phil-sea-north
-  phil-sea-north            135     25  np-west apra iwo-to nojima japan-pacific
+  luzon-strait            120.9   20.9  apra miyako-strait east-of-taiwan philippine-sea phil-sea-north
+  philippine-sea            133     21  tutuila-east wake saipan-w iwo-to phil-sea-north
+  phil-sea-north            135     25  np-west saipan-w okinawa-east apra iwo-to
   # South China Sea, Southeast Asia
   hainan-south              110   17.5  taiwan-strait luzon-strait cape-varella
   off-da-nang             108.4   16.2  hainan-south south-china-sea
@@ -162,17 +165,18 @@
   andaman-sea              96.5     10  malacca-entrance great-channel
   great-channel            94.6    6.3  malacca-entrance off-phuket sri-lanka-east
   # Indian Ocean
+  off-perth               115.2  -32.2  great-channel bay-of-bengal sri-lanka-east off-southern-africa
   bay-of-bengal              88     14  malacca-entrance off-phuket sri-lanka-east
-  sri-lanka-east           82.5    7.5  off-phuket andaman-sea
-  dondra                   80.6    5.4  andaman-sea great-channel chagos
-  eight-degree               73    7.6  dondra nine-degree chagos
-  nine-degree                73    9.2  dondra io-west
-  indian-ocean               70      2  dondra eight-degree chagos
-  chagos                   72.4     -7  great-channel sri-lanka-east io-west ras-hafun
-  io-west                    60     -5  great-channel eight-degree indian-ocean ras-hafun
-  madagascar-south         45.5    -27  indian-ocean chagos io-west
+  sri-lanka-east           82.5    7.5  off-phuket andaman-sea chagos
+  dondra                   80.6    5.4  andaman-sea great-channel off-perth
+  eight-degree               73    7.6  off-perth dondra indian-ocean chagos
+  nine-degree                73    9.2  dondra eight-degree io-west
+  indian-ocean               70      2  off-perth dondra chagos io-west
+  chagos                   72.4     -7  great-channel off-perth dondra io-west
+  io-west                    60     -5  great-channel off-perth eight-degree madagascar-south ras-hafun
+  madagascar-south         45.5    -27  off-perth indian-ocean chagos
   mozambique-channel         41    -17  nine-degree indian-ocean masirah
-  ras-hafun                52.3     10  eight-degree nine-degree indian-ocean arabian-sea
+  ras-hafun                52.3     10  eight-degree nine-degree indian-ocean chagos arabian-sea
   # Arabian Sea, Gulf of Aden, Red Sea, Suez
   arabian-sea                64     17  eight-degree nine-degree indian-ocean io-west socotra
   ras-al-hadd              60.2   22.8  arabian-sea masirah
@@ -199,21 +203,23 @@
   hormuz-east              56.9   25.9  hormuz gulf-of-oman
   gulf-of-oman             58.5   24.5  ras-al-hadd
   # Mediterranean
+  med                        18     36  crete-south
+  saronic                 23.62   37.6  kasos-strait crete-west
   cyprus-south               33   34.2  port-said east-med
   east-med                   29     34  port-said kasos-strait
-  kasos-strait             26.6  35.25  cyprus-south
+  kasos-strait             26.6  35.25  cyprus-south crete-north
   crete-south                25   34.6  port-said east-med
-  off-souda               24.35  35.52  crete-north
-  crete-north              24.8   35.8  kasos-strait
-  crete-west               23.4   35.7  crete-north ionian
+  off-souda               24.35  35.52  saronic crete-north
+  crete-north              24.8   35.8  saronic crete-west
+  crete-west               23.4   35.7  med ionian
   aegean                   25.3     38  east-med
-  ionian                   18.5     37  crete-south malta
+  ionian                   18.5     37  med crete-south
   otranto                 18.95   40.1  ionian
   adriatic                 15.5     43  otranto
   messina-n               15.68   38.3  messina
   messina                  15.6  38.18  messina-s
-  messina-s               15.52  37.98  ionian
-  malta                    14.5   36.4  crete-south crete-west
+  messina-s               15.52  37.98  med ionian
+  malta                    14.5   36.4  med ionian
   sicily-channel           11.6  37.35  malta tyrrhenian
   tyrrhenian               12.5     40  messina-n sardinia-south
   off-gaeta                13.6  41.12  tyrrhenian sardinia-south
@@ -225,9 +231,10 @@
   gibraltar-w              -6.1  35.95  gibraltar
   off-rota                -6.45  36.55  gibraltar-w st-vincent
   # Europe, Atlantic side
-  st-vincent               -9.4   36.8  gibraltar-w
-  finisterre                -10   43.2  st-vincent north-atlantic
-  ushant                   -5.6   48.7  finisterre north-atlantic eastern-atlantic
+  iroise                   -4.9  48.25  finisterre
+  st-vincent               -9.4   36.8  gibraltar-w eastern-atlantic
+  finisterre                -10   43.2  st-vincent ushant
+  ushant                   -5.6   48.7  iroise north-atlantic eastern-atlantic
   channel                  -1.5   50.2  ushant
   dover                    1.45  50.98  channel
   north-sea-s                 3   52.8  dover north-sea
@@ -249,16 +256,17 @@
   norwegian-sea               3     67  shetland-north hebrides faroes
   faroes                    -10     63  shetland-north fair-isle north-atlantic azores-north
   # North Atlantic
-  north-atlantic            -35     50  st-vincent hebrides eastern-atlantic azores-north
-  eastern-atlantic          -20     38  st-vincent finisterre ireland-west azores-north canaries
-  azores-north              -28   40.6  finisterre ushant hebrides azores-south
-  azores-south              -27   36.3  ushant ireland-west eastern-atlantic newfoundland canaries
+  north-atlantic            -35     50  st-vincent finisterre hebrides eastern-atlantic
+  eastern-atlantic          -20     38  iroise finisterre ireland-west azores-north canaries
+  azores-north              -28   40.6  finisterre ushant hebrides north-atlantic azores-south
+  azores-south              -27   36.3  iroise ushant ireland-west eastern-atlantic newfoundland
   newfoundland              -50     45  finisterre faroes north-atlantic azores-north anegada
   nova-scotia               -63   42.5  azores-south newfoundland western-atlantic mona anegada
   cape-cod                  -69     41  nova-scotia bermuda western-atlantic vacapes canaries equatorial-atl
-  bermuda                 -64.8   31.8  ushant azores-north azores-south newfoundland mona cape-verde
+  bermuda                 -64.8   31.8  ushant azores-north azores-south newfoundland mona canaries
   western-atlantic          -70     34  azores-north azores-south newfoundland bermuda mona anegada
   # North America, Atlantic coast
+  off-north-carolina      -76.5     34  cape-cod bermuda western-atlantic hatteras mona anegada
   off-portsmouth-nh      -70.62     43  nova-scotia cape-cod
   block-island            -71.8  41.15  cape-cod bermuda western-atlantic vacapes
   the-race               -72.05  41.24  nova-scotia block-island
@@ -269,40 +277,44 @@
   thimble-shoal           -76.1     37  cape-henry
   cape-henry             -75.95     37  cape-cod western-atlantic block-island delaware hatteras
   hatteras                  -75   34.9  azores-north nova-scotia western-atlantic delaware vacapes mona canaries
-  cape-fear               -77.8   33.5  bermuda western-atlantic hatteras canaveral bahamas-east anegada
-  charleston              -79.5   32.5  bermuda western-atlantic cape-fear canaveral bahamas-east anegada
+  cape-fear               -77.8   33.5  off-north-carolina charleston canaveral palm-beach bahamas-east anegada
+  charleston              -79.5   32.5  bermuda western-atlantic st-marys canaveral bahamas-east anegada
   cumberland-sound       -81.48  30.75  st-marys st-johns
-  st-marys               -81.25   30.7  bermuda western-atlantic charleston
-  st-johns               -81.25   30.4  charleston st-marys canaveral bahamas-east
-  canaveral               -80.2   28.4  bermuda western-atlantic hatteras palm-beach anegada equatorial-atl
-  palm-beach             -79.75   26.3  western-atlantic hatteras cape-fear
+  st-marys               -81.25   30.7  bermuda western-atlantic st-johns
+  st-johns               -81.25   30.4  off-north-carolina charleston canaveral bahamas-east
+  canaveral               -80.2   28.4  bermuda western-atlantic off-north-carolina palm-beach anegada equatorial-atl
+  palm-beach             -79.75   26.3  western-atlantic off-north-carolina hatteras
   miami                  -79.95     25  palm-beach florida-straits canaries
   florida-straits           -81  24.25  nova-scotia yucatan
   yucatan                 -85.9   21.8  colon gulf-of-mexico
   gulf-of-mexico          -89.5   26.5  florida-straits off-pascagoula
   off-pascagoula          -88.5     30  florida-straits yucatan
   # Caribbean
-  bahamas-east            -73.8   24.5  bermuda western-atlantic block-island hatteras windward mona anegada
-  windward               -73.85  19.95  colon azores-north azores-south bermuda canaries
+  bahamas-east            -73.8   24.5  bermuda western-atlantic off-north-carolina block-island hatteras mona anegada
+  windward               -73.85  19.95  colon azores-north azores-south bermuda bahamas-east canaries
   off-guantanamo         -75.15   19.8  colon windward
   jamaica-south             -77   17.2  colon yucatan windward
   caribbean                 -75     15  colon off-guantanamo jamaica-south mona anegada equatorial-atl
   mona                      -68  18.45  ireland-west azores-north azores-south newfoundland vacapes canaries
   anegada                 -63.9   18.3  colon ushant north-atlantic azores-south bermuda hatteras canaries
   # South Atlantic, Africa
-  canaries                  -19     28  st-vincent finisterre ireland-west north-atlantic bermuda vacapes bahamas-east equatorial-atl
-  cape-verde              -19.5   14.5  east-of-staten-island azores-south newfoundland nova-scotia cape-cod bahamas-east canaries equatorial-atl
-  equatorial-atl            -30      5  north-atlantic eastern-atlantic azores-south newfoundland nova-scotia bermuda bahamas-east brazil-bulge
-  brazil-bulge            -33.8   -6.5  cabo-frio off-rota newfoundland nova-scotia bermuda anegada cape-verde
-  south-atlantic            -15    -15  east-of-staten-island cape-verde equatorial-atl brazil-bulge namibia
-  namibia                    13    -25  east-of-staten-island patagonia cape-verde equatorial-atl off-southern-africa
-  good-hope                18.3  -34.9  cabo-frio south-atlantic namibia off-southern-africa
-  agulhas                    20  -35.4  madagascar-south good-hope off-southern-africa
-  off-southern-africa        18    -37  east-of-staten-island patagonia off-valdes south-atlantic
+  gulf-of-guinea              3      2  equatorial-atl brazil-bulge south-atlantic namibia
+  cape-town-w              18.1  -33.9  cape-horn off-valdes south-atlantic namibia
+  canaries                  -19     28  st-vincent finisterre ireland-west north-atlantic azores-south vacapes bahamas-east cape-verde
+  cape-verde              -19.5   14.5  east-of-staten-island azores-south newfoundland nova-scotia cape-cod bermuda bahamas-east equatorial-atl
+  equatorial-atl            -30      5  north-atlantic eastern-atlantic azores-south newfoundland nova-scotia bermuda bahamas-east canaries
+  brazil-bulge            -33.8   -6.5  cabo-frio off-rota newfoundland nova-scotia bermuda anegada cape-verde equatorial-atl
+  south-atlantic            -15    -15  east-of-staten-island rio-de-la-plata cape-verde equatorial-atl brazil-bulge namibia
+  namibia                    13    -25  east-of-staten-island patagonia cabo-frio cape-verde equatorial-atl
+  good-hope                18.3  -34.9  cape-town-w agulhas off-southern-africa
+  agulhas                    20  -35.4  off-perth madagascar-south off-southern-africa
+  off-southern-africa        18    -37  east-of-staten-island patagonia off-valdes south-atlantic namibia
 `;
   // Places whose nearest waypoint is not the way out to sea (the check finds them): the waypoints they join
-  // instead, e.g. 'some-port': 'its-approach'. None needed so far.
-  const PLACE_LINKS = {};
+  // instead, e.g. 'some-port': 'its-approach'.
+  const PLACE_LINKS = {
+    civitavecchia: 'tyrrhenian', // the nearest, off-gaeta, is across the Lazio coast
+  };
   // Canals some ships are too big for: the waypoints along each (its lanes run between them), and the NVR types
   // that can't use it. Carriers are too wide for the Panama Canal and go round Cape Horn. A ship sailing with a
   // group keeps to what every member of the group can use.

@@ -45,6 +45,15 @@
    "flag": "LHD-8",
    "embarked": "13th MEU · VMM-364 (Rein) · VMFA-211 F-35B",
    "personnel": "2,200+ Marines"
+  },
+  "kearsarge": {
+   "name": "Kearsarge ARG",
+   "short": "Kearsarge ARG",
+   "kind": "ARG",
+   "desig": "Amphibious Squadron 4 w/ 26th Marine Expeditionary Unit",
+   "flag": "LHD-3",
+   "embarked": "26th MEU · BLT 1/8 · VMM-261 (Rein) · CLB 22",
+   "personnel": "—"
   }
  }
 }

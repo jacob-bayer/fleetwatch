@@ -49,7 +49,8 @@ test('beliefs: replaced and retracted events drop out of the latest view', () =>
 });
 
 test('a date-only "as of" includes everything recorded that day', () => {
-  assert.equal(L.beliefs('2026-11-11').length, L.beliefs().length);
+  assert.equal(L.beliefs('2026-11-11').length, L.beliefs('2026-11-11T11:24').length);
+  assert.ok(L.beliefs('2026-11-11').length > L.beliefs(A).length);
   assert.equal(L.beliefs('2026-11-10').length, 0);
 });
 
@@ -79,8 +80,11 @@ test('positions on 6 Nov', () => {
   assert.equal(s['DDG-73'].pos.place, 'singapore', 'escorts inherit the group position');
   assert.equal(s['LHD-8'].pos.place, 'yokosuka');
   assert.equal(s['CVN-75'].status, 'maint');
-  assert.equal(s['LHD-4'].pos.kind, 'stale');
-  assert.equal(s['LHD-4'].pos.place, 'indian-ocean');
+  // Boxer: last seen in the Indian Ocean on 2 Nov as believed on 11 Nov; later reports put it there on 9 Nov
+  // too, so now 6 Nov falls between two sightings at the same place.
+  const then = L.stateAt('2026-11-06', { asOf: '2026-11-11' }).ships['LHD-4'].pos;
+  assert.deepEqual([then.kind, then.place], ['stale', 'indian-ocean']);
+  assert.deepEqual([s['LHD-4'].pos.kind, s['LHD-4'].pos.place, s['LHD-4'].pos.inferred], ['at', 'indian-ocean', true]);
 });
 
 test('stays, transits and port visits along TR’s route', () => {
@@ -119,7 +123,9 @@ test('membership inside its window is marked uncertain', () => {
 test('ships with no events sit at their NVR home port, marked assumed', () => {
   const s = L.stateAt('2026-11-06').ships;
   const quiet = Object.entries(s).filter(([h]) => !events.some(e => e.ship === h));
-  assert.equal(quiet.length, 259);
+  const named = new Set(events.flatMap(e => (e.ship ? [e.ship] : [])));
+  assert.equal(quiet.length + named.size, Object.keys(data.ships.ships).length);
+  assert.ok(quiet.length > 150, 'most of the roster has no events');
   for (const [h, x] of quiet) {
     const nvr = data.ships.ships[h].homeport;
     assert.equal(x.pos.kind, nvr ? 'assumed' : 'unknown', h);
@@ -127,12 +133,18 @@ test('ships with no events sit at their NVR home port, marked assumed', () => {
 });
 
 test('forecasts never move ships; they are listed separately', () => {
-  // Lincoln's move to Bremerton is only forecast, so on 31 Dec its home port is still San Diego.
-  assert.equal(L.stateAt('2026-12-31').ships['CVN-72'].home, 'san-diego');
-  assert.equal(L.stateAt('2026-11-20').ships['CVN-71'].pos.place, 'singapore', 'TR is "last seen" in Singapore, not moved to the forecast');
-  assert.equal(L.stateAt('2026-11-20').ships['CVN-71'].pos.kind, 'stale');
-  const f = L.forecasts().map(e => `${e.ship || e.group}:${e.type}`).sort();
+  // As believed on 11 Nov, Lincoln's move to Bremerton was only forecast, so on 31 Dec its home port was still
+  // San Diego, and TR was "last seen" in Singapore rather than moved to its forecast arrival.
+  const R = '2026-11-11';
+  assert.equal(L.stateAt('2026-12-31', { asOf: R }).ships['CVN-72'].home, 'san-diego');
+  assert.equal(L.stateAt('2026-11-20', { asOf: R }).ships['CVN-71'].pos.place, 'singapore', 'TR is "last seen" in Singapore, not moved to the forecast');
+  assert.equal(L.stateAt('2026-11-20', { asOf: R }).ships['CVN-71'].pos.kind, 'stale');
+  const f = L.forecasts(R).map(e => `${e.ship || e.group}:${e.type}`).sort();
   assert.deepEqual(f, ['CVN-68:status', 'CVN-72:home', 'CVN-78:status', 'makin:fix', 'tr:fix']);
+  // Later recordings add forecasts but never positions from them: a forecast's place is never a ship's position.
+  const fc = new Set(L.forecasts().map(e => e.id));
+  for (const d of ['2026-12-17', '2027-02-01', '2027-05-01'])
+    for (const s of Object.values(L.stateAt(d).ships)) assert.ok((s.pos.ev || []).every(e => !fc.has(e.id)), d);
 });
 
 test('before anything is on record, ships are assumed at home', () => {
@@ -151,7 +163,7 @@ test('stateAt gives the same answer every time it is asked (the index is cached 
       assert.deepEqual(FleetLog.create({ ...data, events }).stateAt(d, { asOf }), first, `${d} as of ${asOf}, fresh log`);
     }
   assert.deepEqual(L.stateAt('2026-11-06', { asOf: '2026-11-11T10:00' }).ships['DDG-120'], L.stateAt('2026-11-06', { asOf: A }).ships['DDG-120']);
-  assert.deepEqual(L.recordings(), ['2026-11-11T09:14', '2026-11-11T11:24']);
+  assert.deepEqual(L.recordings().slice(0, 2), ['2026-11-11T09:14', '2026-11-11T11:24']);
 });
 
 test('runs in a browser as a plain script', () => {

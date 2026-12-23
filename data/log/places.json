@@ -30,6 +30,16 @@
   "phuket":         { "name": "Phuket", "kind": "port", "ll": [98.3, 7.88], "r": 10 },
   "da-nang":        { "name": "Da Nang", "kind": "port", "ll": [108.22, 16.07], "r": 10 },
   "iwo-jima":       { "name": "Iwo Jima", "kind": "port", "ll": [141.32, 24.78], "r": 20 },
+  "saipan":         { "name": "Saipan", "kind": "port", "ll": [145.72, 15.22], "r": 10 },
+  "white-beach":    { "name": "White Beach, Okinawa", "kind": "port", "ll": [127.97, 26.3], "r": 10 },
+  "diego-garcia":   { "name": "Diego Garcia", "kind": "port", "ll": [72.42, -7.31], "r": 15 },
+  "stirling":       { "name": "HMAS Stirling (Garden Island, W. Australia)", "kind": "port", "ll": [115.68, -32.23], "r": 10 },
+  "cape-town":      { "name": "Cape Town", "kind": "port", "ll": [18.43, -33.91], "r": 10 },
+  "piraeus":        { "name": "Piraeus", "kind": "port", "ll": [23.62, 37.94], "r": 10 },
+  "civitavecchia":  { "name": "Civitavecchia", "kind": "port", "ll": [11.79, 42.09], "r": 10 },
+  "brest":          { "name": "Brest", "kind": "port", "ll": [-4.49, 48.38], "r": 10 },
+  "port-everglades":{ "name": "Port Everglades", "kind": "port", "ll": [-80.12, 26.09], "r": 10 },
+  "pascagoula":     { "name": "Pascagoula (HII Ingalls)", "kind": "port", "ll": [-88.56, 30.35], "r": 10 },
 
   "socal":          { "name": "Off Southern California", "kind": "sea", "ll": [-119.0, 32.3], "r": 300 },
   "pac-northwest":  { "name": "Off Washington", "kind": "sea", "ll": [-125.5, 47.5], "r": 300 },
@@ -58,6 +68,11 @@
   "caribbean":      { "name": "Caribbean Sea", "kind": "sea", "ll": [-75.0, 15.0], "r": 1000 },
   "north-sea":      { "name": "North Sea", "kind": "sea", "ll": [3.0, 56.0], "r": 500 },
   "norwegian-sea":  { "name": "Norwegian Sea", "kind": "sea", "ll": [3.0, 67.0], "r": 600 },
-  "baltic":         { "name": "Baltic Sea", "kind": "sea", "ll": [18.0, 57.0], "r": 500 }
+  "baltic":         { "name": "Baltic Sea", "kind": "sea", "ll": [18.0, 57.0], "r": 500 },
+  "med":            { "name": "Mediterranean Sea", "kind": "sea", "ll": [18.0, 36.0], "r": 1000 },
+  "mozambique-channel": { "name": "Mozambique Channel", "kind": "strait", "ll": [41.0, -17.0], "r": 500 },
+  "gulf-of-guinea": { "name": "Gulf of Guinea", "kind": "sea", "ll": [3.0, 2.0], "r": 700 },
+  "off-north-carolina": { "name": "Off North Carolina", "kind": "sea", "ll": [-76.5, 34.0], "r": 200 },
+  "off-central-america": { "name": "Pacific off Central America", "kind": "sea", "ll": [-88.0, 11.0], "r": 700 }
  }
 }

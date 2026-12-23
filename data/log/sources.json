@@ -41,11 +41,12 @@
    ]
   },
   "local": {
-   "name": "Local news (KPBS, WHRO)",
+   "name": "Local news (KPBS, WHRO, KIRO 7)",
    "grade": "B",
    "domains": [
     "kpbs.org",
-    "whro.org"
+    "whro.org",
+    "kiro7.com"
    ]
   },
   "wiki": {
@@ -68,6 +69,38 @@
    "domains": [
     "armyrecognition.com"
    ]
+  },
+  "seapower": {
+   "name": "Seapower Magazine (Navy League)",
+   "grade": "A",
+   "domains": [
+    "seapowermagazine.org"
+   ],
+   "note": "Cited only where it reproduces a Navy release verbatim, with the originating command named, so graded as the Navy. Used because navy.mil returns 403 to our tools. Its own reporting would start at B."
+  },
+  "tp": {
+   "name": "Task & Purpose",
+   "grade": "B",
+   "domains": [
+    "taskandpurpose.com"
+   ],
+   "note": "Military news site with its own reporters, like Military Times."
+  },
+  "jns": {
+   "name": "JNS (Jewish News Syndicate)",
+   "grade": "C",
+   "domains": [
+    "jns.org"
+   ],
+   "note": "General news agency, not a defense specialist. Cited only where it quotes CENTCOM statements; the claim is graded on what CENTCOM said."
+  },
+  "baird": {
+   "name": "Baird Maritime",
+   "grade": "C",
+   "domains": [
+    "bairdmaritime.com"
+   ],
+   "note": "Maritime trade news site. Specific and dated, but its naval items rewrite Navy releases without linking them. C until checked against later reports."
   }
  },
  "sources": {
@@ -365,6 +398,556 @@
    "t": "WHRO — After a delay, Truman strike group sailors will receive Combat Action Ribbon (19 Sep 2025)",
    "u": "https://www.whro.org/military-veterans/2025-09-19/after-a-delay-sailors-from-the-uss-truman-strike-group-will-receive-a-coveted-combat-award",
    "pub": "local"
+  },
+  "usniNov16": {
+   "t": "USNI News — Fleet and Marine Tracker (16 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/16/usni-news-fleet-and-marine-tracker-nov-16-2026",
+   "pub": "usni"
+  },
+  "usniNov23": {
+   "t": "USNI News — Fleet and Marine Tracker (23 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/23/usni-news-fleet-and-marine-tracker-nov-23-2026",
+   "pub": "usni"
+  },
+  "usniNov30": {
+   "t": "USNI News — Fleet and Marine Tracker (30 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/30/usni-news-fleet-and-marine-tracker-nov-30-2026",
+   "pub": "usni"
+  },
+  "usniDec7": {
+   "t": "USNI News — Fleet and Marine Tracker (7 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/07/usni-news-fleet-and-marine-tracker-dec-7-2026",
+   "pub": "usni"
+  },
+  "usniDec14": {
+   "t": "USNI News — Fleet and Marine Tracker (14 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/14/usni-news-fleet-and-marine-tracker-dec-14-2026",
+   "pub": "usni"
+  },
+  "usniWPP13": {
+   "t": "USNI News — Western Pacific Pulse (13 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/13/usni-news-western-pacific-pulse-nov-13-2026",
+   "pub": "usni"
+  },
+  "usniWPP20": {
+   "t": "USNI News — Western Pacific Pulse (20 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/20/usni-news-western-pacific-pulse-nov-20-2026",
+   "pub": "usni"
+  },
+  "usniWPP27": {
+   "t": "USNI News — Western Pacific Pulse (27 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/27/usni-news-western-pacific-pulse-nov-27-2026",
+   "pub": "usni"
+  },
+  "usniWPPDec4": {
+   "t": "USNI News — Western Pacific Pulse (4 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/04/usni-news-western-pacific-pulse-dec-4-2026",
+   "pub": "usni"
+  },
+  "usniWPPDec11": {
+   "t": "USNI News — Western Pacific Pulse (11 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/11/usni-news-western-pacific-pulse-dec-11-2026",
+   "pub": "usni"
+  },
+  "usniStoutPower": {
+   "t": "USNI News — USS Stout loses power during port visit due to ‘engineering casualty’ (5 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/05/uss-stout-loses-power-during-port-visit-due-to-engineering-casualty",
+   "pub": "usni"
+  },
+  "usniMurphyCO": {
+   "t": "USNI News — Navy quietly removed USS Michael Murphy commander in September (12 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/12/navy-quietly-removes-uss-michael-murphy-commander",
+   "pub": "usni"
+  },
+  "usniTRme": {
+   "t": "USNI News — USS Theodore Roosevelt now in the Middle East, Lincoln’s last escorts finally home (16 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/16/uss-theodore-roosevelt-now-in-the-middle-east-lincolns-last-escorts-finally-home",
+   "pub": "usni"
+  },
+  "usniGWleaves": {
+   "t": "USNI News — Carrier USS George Washington leaves Middle East after three months (18 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/18/carrier-uss-george-washington-leaves-middle-east-after-three-months",
+   "pub": "usni"
+  },
+  "usniBlockade": {
+   "t": "USNI News — U.S. expands Iranian blockade as ship attacks continue (19 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/19/u-s-expands-iranian-blockade-as-ship-attacks-continue",
+   "pub": "usni"
+  },
+  "usniMakinSG": {
+   "t": "USNI News — Amphibs USS Makin Island, USS John P. Murtha depart Singapore (24 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/24/amphibs-uss-makin-island-uss-john-p-murtha-depart-singapore",
+   "pub": "usni"
+  },
+  "usniGWscs30": {
+   "t": "USNI News — George Washington Carrier Strike Group now in the South China Sea (30 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/30/george-washington-carrier-strike-group-now-in-the-south-china-sea",
+   "pub": "usni"
+  },
+  "usniKearsarge": {
+   "t": "USNI News — Marines, sailors prepare to deploy as the Kearsarge ARG/MEU (30 Nov 2026)",
+   "u": "https://news.usni.org/2026/11/30/marines-sailors-prepare-to-deploy-as-the-kearsarge-arg-meu",
+   "pub": "usni"
+  },
+  "usniColorado": {
+   "t": "USNI News — Attack boat USS Colorado wraps repair period in Australia (1 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/01/attack-boat-uss-colorado-wraps-repair-period-in-australia",
+   "pub": "usni"
+  },
+  "usniZumwalt": {
+   "t": "USNI News — USS Zumwalt back to Navy after 3-year modernization (7 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/07/uss-zumwalt-back-to-navy-after-3-year-modernization-now-underway-in-the-caribbean",
+   "pub": "usni"
+  },
+  "usniGWdrills": {
+   "t": "USNI News — Carrier USS George Washington drills near Japan following Middle East deployment (8 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/08/carrier-uss-george-washington-drills-near-japan-following-middle-east-deployment",
+   "pub": "usni"
+  },
+  "usniGWhome": {
+   "t": "USNI News — USS George Washington returns to Japan after nearly 7-month patrol (11 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/11/uss-george-washington-returns-to-japan-after-nearly-7-month-patrol",
+   "pub": "usni"
+  },
+  "usniZumwaltPac": {
+   "t": "USNI News — USS Zumwalt now in the eastern Pacific after Panama Canal transit (14 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/14/uss-zumwalt-now-in-the-eastern-pacific-after-panama-canal-transit",
+   "pub": "usni"
+  },
+  "usniFinnHome": {
+   "t": "USNI News — USS John Finn returns to Japan after 11 months (15 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/15/uss-john-finn-returns-to-japan-after-11-months",
+   "pub": "usni"
+  },
+  "usniSamaSama": {
+   "t": "USNI News — U.S., Philippines wrap South China Sea exercise with reduced American footprint (15 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/15/u-s-philippines-wrap-south-china-sea-exercise-with-reduced-american-footprint",
+   "pub": "usni"
+  },
+  "usniPMINT": {
+   "t": "USNI News — Kearsarge Amphibious Ready Group, 26th MEU complete 10-day integration training (16 Dec 2026)",
+   "u": "https://news.usni.org/2026/12/16/kearsarge-amphibious-ready-group-26th-meu-complete-10-day-integration-training",
+   "pub": "usni"
+  },
+  "twzOct27": {
+   "t": "TWZ — Where Are The Aircraft Carriers? (27 Oct 2026)",
+   "u": "https://www.twz.com/sea/where-are-the-aircraft-carriers-october-27-2026",
+   "pub": "twz"
+  },
+  "twzSpruance": {
+   "t": "TWZ — Destroyer that has been deployed longer than any since WWII returns home (13 Nov 2026)",
+   "u": "https://www.twz.com/sea/destroyer-that-has-been-deployed-longer-than-any-since-wwii-returns-home",
+   "pub": "twz"
+  },
+  "twzTRme": {
+   "t": "TWZ — USS Theodore Roosevelt arrives in the Middle East, relieving USS George Washington (21 Nov 2026)",
+   "u": "https://www.twz.com/sea/theodore-roosevelt-strike-group-arrives-in-the-middle-east-relieving-uss-george-washington",
+   "pub": "twz"
+  },
+  "twzGWhead": {
+   "t": "TWZ — USS George Washington heading home after combat deployment to the Middle East (3 Dec 2026)",
+   "u": "https://www.twz.com/sea/uss-george-washington-heading-home-after-combat-deployment-to-the-middle-east",
+   "pub": "twz"
+  },
+  "twzDec14": {
+   "t": "TWZ — Carrier Tracker December 14, 2026: USS George Washington returns home to Japan (14 Dec 2026)",
+   "u": "https://www.twz.com/sea/navys-only-forward-deployed-carrier-uss-george-washington-returns-to-japan-after-combat-ops-against-iran",
+   "pub": "twz"
+  },
+  "stripesGWleaves": {
+   "t": "Stars and Stripes — USS George Washington leaves Mideast as Trump mulls ways to end Iran war (19 Nov 2026)",
+   "u": "https://www.stripes.com/branches/navy/2026-11-19/washington-leaves-middle-east-trump-strikes-iran-23515429.html",
+   "pub": "stripes"
+  },
+  "stripesThanks": {
+   "t": "Stars and Stripes — US service members around the world celebrate Thanksgiving (26 Nov 2026)",
+   "u": "https://www.stripes.com/theaters/us/2026-11-26/us-troops-thanksgiving-celebrations-23584203.html",
+   "pub": "stripes"
+  },
+  "stripesGWhome": {
+   "t": "Stars and Stripes — USS George Washington returns to Japan after 204-day patrol that included combat against Iran (12 Dec 2026)",
+   "u": "https://www.stripes.com/branches/navy/2026-12-12/uss-george-washington-returns-japan-23735667.html",
+   "pub": "stripes"
+  },
+  "stripesLincoln": {
+   "t": "Stars and Stripes — USS Abraham Lincoln arrives at new homeport, Naval Base Kitsap (14 Dec 2026)",
+   "u": "https://www.stripes.com/branches/navy/2026-12-14/lincoln-arrive-kitsap-home-port-23756850.html",
+   "pub": "stripes"
+  },
+  "mtTRrelieves": {
+   "t": "Military Times — USS Theodore Roosevelt replaces USS George Washington in the Middle East (23 Nov 2026)",
+   "u": "https://www.militarytimes.com/news/your-military/2026/11/23/uss-theodore-roosevelt-replaces-uss-george-washington-in-the-middle-east/",
+   "pub": "mt"
+  },
+  "kiroLincoln": {
+   "t": "KIRO 7 — USS Abraham Lincoln arrives in Bremerton for permanent relocation (12 Dec 2026)",
+   "u": "https://www.kiro7.com/news/local/uss-abraham-lincoln-arrives-bremerton-permanent-relocation/PDADFLKJ7JE5BL2RZQIWBDDNLE/",
+   "pub": "local"
+  },
+  "seapowerMilius": {
+   "t": "Navy release (PO2 Monica Walker) via Seapower Magazine — USS Milius returns to Yokosuka concluding Operation Epic Fury deployment (11 Dec 2026)",
+   "u": "https://seapowermagazine.org/uss-milius-returns-to-yokosuka-concluding-operation-epic-fury-deployment/",
+   "pub": "seapower"
+  },
+  "seapowerFinn": {
+   "t": "Navy release (Commander, Destroyer Squadron 15) via Seapower Magazine — USS John Finn returns to Yokosuka following combat deployment (17 Dec 2026)",
+   "u": "https://seapowermagazine.org/uss-john-finn-returns-to-yokosuka-following-combat-deployment/",
+   "pub": "seapower"
+  },
+  "tpFinn": {
+   "t": "Task & Purpose — USS John Finn is the latest ship to come home after 11-month deployment (14 Dec 2026)",
+   "u": "https://taskandpurpose.com/news/uss-john-finn-deployment/",
+   "pub": "tp"
+  },
+  "jnsMakin": {
+   "t": "JNS — US Marines, amphibious assault ship arrive in Middle East (7 Dec 2026), quoting CENTCOM",
+   "u": "https://www.jns.org/news/u-s-news/us-marines-amphibious-assault-ship-arrive-in-middle-east",
+   "pub": "jns"
+  },
+  "bairdWasp": {
+   "t": "Baird Maritime — US Navy amphibious ship Wasp completes contractor sea trials following 18-month maintenance period (11 Dec 2026)",
+   "u": "https://www.bairdmaritime.com/security/naval/naval-ships/uss-wasp-contractor-sea-trials",
+   "pub": "baird"
+  },
+  "dvidsTRhangar": {
+   "t": "DVIDS — USS Theodore Roosevelt hangar bay operations (9 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10085539/uss-theodore-roosevelt-hangar-bay-operations",
+   "pub": "navy"
+  },
+  "dvidsTRrefuel": {
+   "t": "DVIDS — Theodore Roosevelt refueling at sea with MT Badlands Trader (11 Nov 2026)",
+   "u": "https://www.dvidshub.net/video/1029838/nimitz-class-aircraft-carrier-uss-theodore-roosevelt-cvn-71-refueling-sea-with-military-sealift-command-chartered-ship-motor-tanker",
+   "pub": "navy"
+  },
+  "dvidsDecatur": {
+   "t": "DVIDS — USS Decatur (DDG 73) conducts live-fire exercise (10–12 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10105447/uss-decatur-ddg-73-conducts-live-fire-exercise",
+   "pub": "navy"
+  },
+  "dvidsTR7F15": {
+   "t": "DVIDS — U.S. sailors conduct maintenance aboard Theodore Roosevelt (15 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10098589/us-sailors-conduct-maintenance-aboard-theodore-roosevelt",
+   "pub": "navy"
+  },
+  "dvidsTR5F": {
+   "t": "DVIDS — USS Theodore Roosevelt enters U.S. 5th Fleet area of operations (15 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10097936/uss-theodore-roosevelt-enters-us-5th-fleet-area-operations",
+   "pub": "navy"
+  },
+  "dvidsGWTR": {
+   "t": "DVIDS — USS George Washington sails with USS Theodore Roosevelt (16 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10099439/uss-george-washington-sails-with-uss-theodore-roosevelt",
+   "pub": "navy"
+  },
+  "dvidsTRvertrep": {
+   "t": "DVIDS — USS Theodore Roosevelt (CVN 71) vertical replenishment at sea (16 Nov 2026)",
+   "u": "https://www.dvidshub.net/video/1030672/uss-theodore-roosevelt-cvn-71-vertical-replenishment-sea",
+   "pub": "navy"
+  },
+  "dvidsGWdental": {
+   "t": "DVIDS — George Washington dental team boosts readiness in U.S. 5th Fleet (13 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/579243/george-washington-dental-team-boosts-readiness-us-5th-fleet",
+   "pub": "navy"
+  },
+  "dvidsGWIO": {
+   "t": "DVIDS — George Washington hosts distinguished visitors (20 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10108091/george-washington-hosts-distinguished-visitors",
+   "pub": "navy"
+  },
+  "dvidsGWreturns": {
+   "t": "DVIDS — George Washington Carrier Strike Group returns to Yokosuka after U.S. 7th, 5th Fleet operations (11 Dec 2026)",
+   "u": "https://www.dvidshub.net/news/581260/george-washington-carrier-strike-group-returns-yokosuka-after-us-7th-5th-fleet-operations",
+   "pub": "navy"
+  },
+  "dvidsGWhome": {
+   "t": "DVIDS — USS George Washington returns to Yokosuka (12 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10153955/uss-george-washington-returns-yokosuka",
+   "pub": "navy"
+  },
+  "dvidsBoxer14": {
+   "t": "DVIDS — USS Boxer, 11th MEU conduct flight operations (14 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10108068/uss-boxer-11th-meu-conduct-flight-operations",
+   "pub": "navy"
+  },
+  "dvidsBoxerM18": {
+   "t": "DVIDS — USS Boxer conducts M18 live-fire exercise (22 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10120488/uss-boxer-conducts-m18-live-fire-exercise",
+   "pub": "navy"
+  },
+  "dvidsBoxerLCAC": {
+   "t": "DVIDS — USS Boxer, ACU 5 conduct LCAC operations (25 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10120506/uss-boxer-acu-5-conduct-lcac-operations",
+   "pub": "navy"
+  },
+  "dvidsBoxerFlight": {
+   "t": "DVIDS — USS Boxer conducts flight deck operations (30 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10136886/uss-boxer-conducts-flight-deck-operations",
+   "pub": "navy"
+  },
+  "dvidsBoxer11MEU": {
+   "t": "DVIDS — 11th MEU Marines conduct flight operations aboard USS Boxer (4 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10148502/11th-meu-marines-conduct-flight-operations-aboard-uss-boxer",
+   "pub": "navy"
+  },
+  "dvidsBoxerLCAC5": {
+   "t": "DVIDS — 11th MEU Marines, sailors conduct LCAC operations aboard USS Boxer (5 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10156430/11th-meu-marines-sailors-conduct-lcac-operations-aboard-uss-boxer",
+   "pub": "navy"
+  },
+  "dvidsBoxerFAS": {
+   "t": "DVIDS — USS Boxer, USNS Rappahannock conduct FAS (8 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1033530/uss-boxer-usns-rappahannock-conduct-fas",
+   "pub": "navy"
+  },
+  "dvidsBoxerMRF": {
+   "t": "DVIDS — Maritime Raid Force Marines conduct live-fire training aboard USS Boxer (14 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10156561/maritime-raid-force-marines-conduct-live-fire-training-aboard-uss-boxer",
+   "pub": "navy"
+  },
+  "dvidsPortlandThanks": {
+   "t": "DVIDS — USS Portland celebrates Thanksgiving (26 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10120548/uss-portland-celebrates-thanksgiving",
+   "pub": "navy"
+  },
+  "dvidsPortlandOps": {
+   "t": "DVIDS — USS Portland sailors and Marines conduct routine operations (4 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10148653/uss-portland-sailors-and-marines-conduct-routine-operations",
+   "pub": "navy"
+  },
+  "dvidsMakinLiveFire": {
+   "t": "DVIDS — USS Makin Island conducts live-fire evolution (29 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10132965/uss-makin-island-conducts-live-fire-evolution",
+   "pub": "navy"
+  },
+  "dvidsMakinRAS": {
+   "t": "DVIDS — 13th MEU, USS Makin Island conducts underway RAS b-roll (3 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1032164/13th-meu-uss-makin-island-conducts-underway-ras-b-roll",
+   "pub": "navy"
+  },
+  "dvidsMurthaRAS": {
+   "t": "DVIDS — USS John P. Murtha conducts replenishment at sea (3 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10133603/uss-john-p-murtha-conducts-replenishment-sea",
+   "pub": "navy"
+  },
+  "dvidsMakinLCAC5": {
+   "t": "DVIDS — 13th MEU, LCAC operations aboard Makin Island (5 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10138898/13th-meu-lcac-operations-aboard-makin-island",
+   "pub": "navy"
+  },
+  "dvidsMakin12": {
+   "t": "DVIDS — Sailor calibrates equipment (USS Makin Island, 12 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1033267/sailor-calibrates-equipment",
+   "pub": "navy"
+  },
+  "dvidsAnchorage8": {
+   "t": "DVIDS — 13th MEU, VMM-364 (Rein.) flight operations aboard USS Anchorage b-roll (8 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1032974/13th-meu-vmm-364-rein-flight-operations-aboard-uss-anchorage-b-roll",
+   "pub": "navy"
+  },
+  "dvidsAnchorage12": {
+   "t": "DVIDS — 13th MEU, BLT 2/4 Marines conduct a live-fire deck shoot (USS Anchorage, 12 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10154700/13th-meu-blt-2-4-marines-conduct-live-fire-deck-shoot",
+   "pub": "navy"
+  },
+  "dvidsTRthanks": {
+   "t": "DVIDS — Thanksgiving 2026 aboard USS Theodore Roosevelt (26 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10120108/thanksgiving-2026-aboard-uss-theodore-roosevelt",
+   "pub": "navy"
+  },
+  "dvidsTRfrock": {
+   "t": "DVIDS — Frocking ceremony aboard Theodore Roosevelt (2 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10129575/frocking-ceremony-aboard-theodore-roosevelt",
+   "pub": "navy"
+  },
+  "dvidsTR15": {
+   "t": "DVIDS — USS Theodore Roosevelt AIMD highlight: behind the scenes (15 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1033388/uss-theodore-roosevelt-aviation-intermediate-maintenance-department-highlight-behind-scenes",
+   "pub": "navy"
+  },
+  "dvidsGHWBthanks": {
+   "t": "DVIDS — USS George H.W. Bush celebrates Thanksgiving (26 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10120752/uss-george-hw-bush-celebrates-thanksgiving",
+   "pub": "navy"
+  },
+  "dvidsGHWB16": {
+   "t": "DVIDS — Flight operations aboard USS George H.W. Bush (CVN 77) (16 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10163389/flight-operations-aboard-uss-george-hw-bush-cvn-77",
+   "pub": "navy"
+  },
+  "dvidsLevinBoats": {
+   "t": "DVIDS — USS Carl M. Levin conducts small boat operations (25 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10123189/uss-carl-m-levin-conducts-small-boat-operations",
+   "pub": "navy"
+  },
+  "dvidsCharlestonThanks": {
+   "t": "DVIDS — USS Charleston celebrates Thanksgiving (26 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10121416/uss-charleston-celebrates-thanksgiving",
+   "pub": "navy"
+  },
+  "dvidsRoss": {
+   "t": "DVIDS — CPR training aboard USS Ross (DDG 71) (16 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10164298/cpr-training-aboard-uss-ross-ddg-71",
+   "pub": "navy"
+  },
+  "dvidsMason": {
+   "t": "DVIDS — Flight operations aboard USS Mason (DDG 87) (15 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10161207/flight-operations-aboard-uss-mason-ddg-87",
+   "pub": "navy"
+  },
+  "dvidsJPJ": {
+   "t": "DVIDS — USS John Paul Jones and USNS Oscar V. Peterson conduct replenishment at sea (16 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10161817/uss-john-paul-jones-and-usns-oscar-v-peterson-conduct-replenishment-sea",
+   "pub": "navy"
+  },
+  "dvidsFinnRAS": {
+   "t": "DVIDS — John Finn conducts a replenishment at sea (20 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10113886/john-finn-conducts-replenishment-sea",
+   "pub": "navy"
+  },
+  "dvidsFinnHome": {
+   "t": "DVIDS — USS John Finn returns to Yokosuka (12 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10153918/uss-john-finn-returns-yokosuka",
+   "pub": "navy"
+  },
+  "dvidsMustin": {
+   "t": "DVIDS — USS Mustin conducts seamanship training team drill (23 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10124382/uss-mustin-conducts-seamanship-training-team-drill",
+   "pub": "navy"
+  },
+  "dvidsRJgq": {
+   "t": "DVIDS — USS Ralph Johnson (DDG 114) conducts general quarters drill (27 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10148192/uss-ralph-johnson-ddg-114-conducts-general-quarters-drill",
+   "pub": "navy"
+  },
+  "dvidsRJgun": {
+   "t": "DVIDS — USS Ralph Johnson (DDG 114) conducts gun shoot (28 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10148216/uss-ralph-johnson-ddg-114-conducts-gun-shoot",
+   "pub": "navy"
+  },
+  "dvidsBlackFrench": {
+   "t": "DVIDS — USS Delbert D. Black completes passing exercise with French Navy (20 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/580537/uss-delbert-d-black-completes-passing-exercise-with-french-navy",
+   "pub": "navy"
+  },
+  "dvidsBlackCapeTown": {
+   "t": "DVIDS — USS Delbert D. Black concludes port visit to Cape Town (27 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/580341/uss-delbert-d-black-concludes-port-visit-cape-town-following-thanksgiving-with-us-ambassador-l-brent-bozell-iii",
+   "pub": "navy"
+  },
+  "dvidsBlackEG": {
+   "t": "DVIDS — USS Delbert D. Black completes passing exercise with Navy of Equatorial Guinea (4 Dec 2026)",
+   "u": "https://www.dvidshub.net/news/580738/uss-delbert-d-black-completes-passing-exercise-with-navy-equatorial-guinea",
+   "pub": "navy"
+  },
+  "dvidsAustinSouda": {
+   "t": "DVIDS — USS Oscar Austin sets the sea and anchor detail (Souda Bay, 21 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10131640/uss-oscar-austin-sets-sea-and-anchor-detail",
+   "pub": "navy"
+  },
+  "dvidsAustinCivita": {
+   "t": "DVIDS — USS Oscar Austin departs Civitavecchia, Italy (24 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10131687/uss-oscar-austin-departs-civitavecchia-italy",
+   "pub": "navy"
+  },
+  "dvidsAustinFrock": {
+   "t": "DVIDS — USS Oscar Austin holds a frocking ceremony (30 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10145678/uss-oscar-austin-holds-frocking-ceremony",
+   "pub": "navy"
+  },
+  "dvidsBulkeleyMavi": {
+   "t": "DVIDS — USS Bulkeley participates in Mavi Balina 2026 (19 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/579825/uss-bulkeley-participates-mavi-balina-2026",
+   "pub": "navy"
+  },
+  "dvidsBasiloneBrest": {
+   "t": "DVIDS — USS John Basilone departs France (22 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10131635/uss-john-basilone-departs-france",
+   "pub": "navy"
+  },
+  "dvidsCableSaipan": {
+   "t": "DVIDS — USS Frank Cable makes port visit to Saipan (21 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/580011/uss-frank-cable-makes-port-visit-saipan",
+   "pub": "navy"
+  },
+  "dvidsIllinois": {
+   "t": "DVIDS — Pearl Harbor Naval Shipyard returns Illinois to the fleet (3 Dec 2026)",
+   "u": "https://www.dvidshub.net/news/580685/pearl-harbor-naval-shipyard-returns-illinois-fleet",
+   "pub": "navy"
+  },
+  "dvidsVinsonThanks": {
+   "t": "DVIDS — USS Carl Vinson hosts Thanksgiving meal (25 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/580327/uss-carl-vinson-hosts-thanksgiving-meal",
+   "pub": "navy"
+  },
+  "dvidsNimitzCMWD": {
+   "t": "DVIDS — Nimitz conducts test of the CMWD system (8 Nov 2026)",
+   "u": "https://www.dvidshub.net/video/1029370/nimitz-conducts-test-cmwd-system",
+   "pub": "navy"
+  },
+  "dvidsNimitzCQ": {
+   "t": "DVIDS — Nimitz trains new, returning naval aviators (9 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/578957/nimitz-trains-new-returning-naval-aviators",
+   "pub": "navy"
+  },
+  "dvidsNimitzDep": {
+   "t": "DVIDS — Nimitz departs Naval Station Norfolk for scheduled underway (3 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10133860/nimitz-departs-naval-station-norfolk-scheduled-underway",
+   "pub": "navy"
+  },
+  "dvidsFordNNSY": {
+   "t": "DVIDS — Mr. David Steffee visits CVN 78 in port (Norfolk Naval Shipyard, 13 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10143244/mr-david-steffee-visits-cvn-78-port",
+   "pub": "navy"
+  },
+  "dvidsFordThanks": {
+   "t": "DVIDS — Thanksgiving (USS Gerald R. Ford at Norfolk Naval Shipyard, 26 Nov 2026)",
+   "u": "https://www.dvidshub.net/image/10149302/thanksgiving",
+   "pub": "navy"
+  },
+  "dvidsLincolnShift": {
+   "t": "DVIDS — Abraham Lincoln homeport shift (8 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10152289/abraham-lincoln-homeport-shift",
+   "pub": "navy"
+  },
+  "dvidsMurphyHome": {
+   "t": "DVIDS — USS Michael Murphy returns to Pearl Harbor following an 11-month combat deployment (12 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/579226/uss-michael-murphy-returns-pearl-harbor-following-11-month-combat-deployment",
+   "pub": "navy"
+  },
+  "dvidsSpruanceHome": {
+   "t": "DVIDS — USS Spruance returns to San Diego following historic 12-month combat deployment (13 Nov 2026)",
+   "u": "https://www.dvidshub.net/news/579238/uss-spruance-returns-san-diego-following-historic-12-month-combat-deployment",
+   "pub": "navy"
+  },
+  "dvidsKearsargeCLB": {
+   "t": "DVIDS — 26th MEU PMINT, CLB 22 embarks USS Kearsarge (4 Dec 2026)",
+   "u": "https://www.dvidshub.net/video/1031832/26th-meu-pmint-clb-22-embarks-uss-kearsarge",
+   "pub": "navy"
+  },
+  "dvidsKearsarge5": {
+   "t": "DVIDS — USS Kearsarge integrates with 26th Marine Expeditionary Unit (5 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10136940/uss-kearsarge-integrates-with-26th-marine-expeditionary-unit",
+   "pub": "navy"
+  },
+  "dvidsTortuga6": {
+   "t": "DVIDS — USS Tortuga conducts boat operations (6 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10154463/uss-tortuga-conducts-boat-operations",
+   "pub": "navy"
+  },
+  "dvidsKearsarge10": {
+   "t": "DVIDS — USS Kearsarge/26th MEU conduct PMINT (10 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10159851/uss-kearsarge-26th-meu-conduct-pmint",
+   "pub": "navy"
+  },
+  "dvidsWaspDep": {
+   "t": "DVIDS — Wasp departs Norfolk for KTR sea trials (4 Dec 2026)",
+   "u": "https://www.dvidshub.net/image/10135659/wasp-departs-norfolk-ktr-sea-trials",
+   "pub": "navy"
+  },
+  "dvidsGravely": {
+   "t": "DVIDS — Mid-Atlantic Regional Maintenance Center returns USS Gravely to the fleet ahead of schedule (15 Dec 2026)",
+   "u": "https://www.dvidshub.net/news/581412/mid-atlantic-regional-maintenance-center-returns-uss-gravely-fleet-ahead-schedule",
+   "pub": "navy"
   }
  }
 }

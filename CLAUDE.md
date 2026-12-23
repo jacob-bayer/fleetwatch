@@ -41,11 +41,10 @@ that runs every frame without measuring it.
 
 ### Suggested: confirm with the user before starting, unless marked agreed
 
-4. **Weekly update runbook, then the December refresh.** Write `docs/updating.md`: which sources to check and in
-   what order (USNI Fleet Tracker on Mondays, DVIDS photo captions, The War Zone's carrier roundup, Navy
-   releases), how to turn reports into events, append-only, one pull request per week. The 6 Nov to 14 Dec
-   refresh is the first update done that way, and it settles the four open forecasts (`node tools/fleetlog.mjs
-   score <rec>`). Later this can be a scheduled weekly agent that opens the PR.
+4. **Done 23 Dec: weekly update runbook, then the December refresh.** The runbook is `docs/updating.md`: sources
+   and how to read them, turning reports into events, the checks, one pull request per week. The first update
+   (coverage 6 Nov to 17 Dec, recorded 23 Dec) settled three of the four open forecasts; the next update starts at
+   18 Dec. Later this can be a scheduled weekly agent that opens the PR (runbook section 7).
 5. **Done 16 Dec: transits follow sea routes.** A waypoint graph inside `js/fleetlog.js`, by ship type (carriers
    can't use Panama, and a group sails a route every member can take). After adding a place to `places.json`,
    run `node tools/check_routes.mjs`.

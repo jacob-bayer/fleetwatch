@@ -93,8 +93,8 @@ and in Node.
 
 A ship in transit is drawn on a route that stays at sea, never on a straight line across land.
 
-- **Lanes.** `js/fleetlog.js` holds about 235 waypoints at straits, capes, harbour approaches and in open water
-  (each sea area in `places.json` has one at its point), joined by about 650 great-circle lanes. A lane is kept
+- **Lanes.** `js/fleetlog.js` holds about 245 waypoints at straits, capes, harbour approaches and in open water
+  (each sea area in `places.json` has one at its point), joined by about 700 great-circle lanes. A lane is kept
   only if it is clear of land on the 1:50m coastline the map draws, so the routes stay at sea at every zoom. The
   Suez and Panama canals and the Columbia River are lanes that cross land on purpose.
 - **Joining the lanes.** A port joins its nearest waypoint, normally its harbour approach. A sea area or `via`
@@ -140,4 +140,5 @@ describe 6 Nov, and the fact-check overturned several claims.
 ## Updating
 
 A weekly update adds events at the end of `events.jsonl`, plus any new `sources.json` entries, and opens a pull
-request. Lines are never edited or deleted. To fix one, append an event that `replaces` it.
+request. Lines are never edited or deleted. To fix one, append an event that `replaces` it. The step-by-step
+procedure, with the sources and how to read them, is in [updating.md](updating.md).

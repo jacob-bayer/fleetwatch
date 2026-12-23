@@ -44,7 +44,7 @@ Then open http://localhost:8000/. Serve the folder over HTTP: opening `index.htm
 
 ## Editing the data
 
-- **Record a position, a status or a group's ships:** append events to `data/log/events.jsonl` (never edit or delete a line; a correction is a new event that `replaces` the old one), then run `node tools/fleetlog.mjs check`. See [docs/data-model.md](docs/data-model.md).
+- **Record a position, a status or a group's ships:** append events to `data/log/events.jsonl` (never edit or delete a line; a correction is a new event that `replaces` the old one), then run `node tools/fleetlog.mjs check`. See [docs/data-model.md](docs/data-model.md). The weekly update follows [docs/updating.md](docs/updating.md).
 - **Add a ship profile:** add an entry to `SHIPS` in `data/fleet.js`, keyed by hull number. Ships without one get a card from the NVR roster.
 - **Add a photo:** add a `.webp` to `photos/ships/` (and its credit to `photos/ships/credits.json`), then run `python3 tools/photo_index.py`.
 - **Sourcing:** every record carries `src: [{ t: 'Publisher — headline (date)', u: 'url' }]` and a `conf`.
